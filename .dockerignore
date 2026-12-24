@@ -1,5 +1,5 @@
 **/node_modules
-**/dist
+module_*/dist
 **/.next
 **/.env*
 **/.git
