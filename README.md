@@ -12,6 +12,12 @@ Application web de gestion de stock en microservices : un frontend d'administrat
 - Stock par rangement, avec transfert d'un rangement à l'autre. Une vente prend d'abord le stock non rangé, puis les rangements
 - Export de toutes les listes en CSV et PDF
 - Commandes d'achat et de vente : une commande validée met le stock à jour une seule fois
+- Ventes : prix, remise, livraison, canal (TikTok, WhatsApp, magasin…), paiements partiels, remboursement, retour de marchandise, facture PDF
+- Livraisons entrantes et sortantes : transporteur, date prévue, retard, historique des étapes
+- Clients : segment (prospect, récent, fidèle, inactif), échanges, relances à faire, message WhatsApp prêt à envoyer
+- Lives et campagnes : dépense, vues, ventes, retour sur dépense, lien de la boutique propre à chaque campagne
+- Indicateurs : chiffre d'affaires, marge, panier moyen, canaux, heures des commandes, livraisons réussies, retours, sommes à encaisser, produits à commander ou qui ne se vendent pas
+- Boutique pour les clients : catalogue, panier, commande sans compte et page de suivi
 - Alerte quand un produit atteint son seuil
 - Utilisateurs, rôles et permissions par ressource (lire, ajouter, modifier, supprimer)
 - Journal des actions et des appels entre services
@@ -25,7 +31,7 @@ Application web de gestion de stock en microservices : un frontend d'administrat
 | `module_gateway` | Seule porte d'entrée de l'API (HTTP) | 3003 |
 | `module_stock` | Produits, emplacements, mouvements | 3001 |
 | `module_log` | Journal et corbeille | 3004 |
-| `module_commande` | Clients, fournisseurs, commandes | 3005 |
+| `module_commande` | Clients, fournisseurs, commandes, paiements, livraisons, campagnes, indicateurs, boutique | 3005 |
 | `module_notification` | Notifications | 3006 |
 | `module_auth` | Connexion, utilisateurs, rôles, permissions | 3013 |
 | `module_config` | Paramètres (en cours de développement) | 3017 |
@@ -66,6 +72,8 @@ cd gestion_de_stock
    cd ..
    ```
 
+   À relancer après une mise à jour qui ajoute des permissions : il complète sans rien effacer.
+
    L'email et le mot de passe du compte sont dans `module_auth/.env` (`ADMIN_EMAIL` et `ADMIN_PASSWORD`).
 
 4. Tout démarrer :
@@ -88,6 +96,18 @@ docker compose up --build
 L'application est sur http://localhost:3000, avec le même compte administrateur. Docker utilise sa propre base MySQL, séparée de celle de votre machine.
 
 Ne mettez jamais un fichier `.env` ni une clé secrète dans Git.
+
+## La boutique des clients
+
+Elle est à l'adresse `/boutique`. Un produit y apparaît quand « Montrer ce produit aux clients » est coché et qu'il a un prix de vente. Rien n'y est visible au départ.
+
+- Une commande du site arrive « en attente », avec une notification et une livraison prévue. Le stock ne bouge qu'à la validation par le magasin.
+- Les prix viennent toujours du serveur. Le stock exact, les prix d'achat et les fiches clients ne sont jamais envoyés au navigateur.
+- Le client suit sa commande avec un lien secret, sans nom ni téléphone sur la page.
+
+Le nom du magasin, la monnaie et l'indicatif téléphonique se règlent dans `front_end/.env` : `NEXT_PUBLIC_NOM_MAGASIN`, `NEXT_PUBLIC_DEVISE`, `NEXT_PUBLIC_INDICATIF`. Relancez le frontend après un changement.
+
+L'application n'écoute que sur la machine où elle tourne : ni les autres appareils du réseau ni internet ne peuvent l'ouvrir. Avant de la mettre en ligne, il faut un hébergement, un nom de domaine en HTTPS et une limite des essais de connexion (voir [DECISIONS.md](DECISIONS.md)). Derrière un proxy, réglez aussi `trust proxy` dans la gateway, sinon la limite de commandes par adresse compte tous les clients ensemble.
 
 ## Base de données
 

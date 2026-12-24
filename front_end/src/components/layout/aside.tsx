@@ -8,6 +8,11 @@ import { ECRANS, MENU } from "@/lib/ecrans";
 
 const titreEcran = (cle: string) => ECRANS[cle]?.titre ?? "Journal des services";
 
+const PAGES = [
+  { cle: "dashboard", titre: "Tableau de bord", icone: "dashboard" },
+  { cle: "indicateurs", titre: "Indicateurs", icone: "line-chart" },
+];
+
 export default function Aside({ onNavigation }: { onNavigation: () => void }) {
   const { data: session } = useSession();
   const chemin = usePathname();
@@ -28,11 +33,13 @@ export default function Aside({ onNavigation }: { onNavigation: () => void }) {
           </div>
         </div>
         <ul className="sidebar-menu">
-          <li className={actif("dashboard") ? "active" : ""}>
-            <Link href="/dashboard" onClick={onNavigation}>
-              <i className="fa fa-dashboard" /> <span>Tableau de bord</span>
-            </Link>
-          </li>
+          {PAGES.map(({ cle, titre, icone }) => (
+            <li key={cle} className={actif(cle) ? "active" : ""}>
+              <Link href={`/${cle}`} onClick={onNavigation}>
+                <i className={`fa fa-${icone}`} /> <span>{titre}</span>
+              </Link>
+            </li>
+          ))}
           {MENU.map(({ titre, icone, ecrans }) => {
             const ouvert = choix[titre] ?? ecrans.some(actif);
             return (
@@ -60,6 +67,11 @@ export default function Aside({ onNavigation }: { onNavigation: () => void }) {
               </li>
             );
           })}
+          <li>
+            <Link href="/boutique" target="_blank">
+              <i className="fa fa-external-link" /> <span>Voir la boutique</span>
+            </Link>
+          </li>
         </ul>
       </section>
     </aside>

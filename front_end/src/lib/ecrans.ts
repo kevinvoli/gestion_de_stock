@@ -1,12 +1,13 @@
 import type * as E from "@/types/entites";
-import { formaterDate, formaterNombre } from "./format";
+import { aujourdhui, formaterDate, formaterJour, formaterNombre } from "./format";
+import { formaterMontant } from "./magasin";
 
 /** Une ligne renvoyée par l'API. */
 export type Ligne = { id: number };
 
 export type Colonne<T> = {
   titre: string;
-  valeur?: (ligne: T) => string | number | null | undefined;
+  valeur?: (ligne: T) => string | number | null | undefined | false;
   /** Affiche le nom de la ligne n° `id` d'un autre écran */
   relation?: { ecran: string; id: (ligne: T) => number | null };
   /** Couleur AdminLTE : success, danger, warning, info, default */
@@ -16,7 +17,7 @@ export type Colonne<T> = {
 export type Champ = {
   nom: string;
   libelle: string;
-  type?: "texte" | "long" | "nombre" | "email" | "motdepasse" | "date";
+  type?: "texte" | "long" | "nombre" | "montant" | "ouinon" | "email" | "telephone" | "url" | "motdepasse" | "date";
   /** Liste de choix fixes */
   options?: { valeur: string; libelle: string }[];
   /** Liste des lignes d'un autre écran ; la valeur envoyée est l'identifiant */
@@ -27,6 +28,8 @@ export type Champ = {
   min?: number;
   max?: number;
   creationSeulement?: boolean;
+  /** Valeur proposée à l'ajout */
+  defaut?: string;
   aide?: string;
 };
 
@@ -68,31 +71,54 @@ const NOM: Champ = { nom: "nom", libelle: "Nom", max: 100 };
 const DESCRIPTION: Champ = { nom: "description", libelle: "Description", type: "long", facultatif: true };
 const DATE: Champ = { nom: "date", libelle: "Date", type: "date", facultatif: true, aide: "Laissez vide pour maintenant." };
 
-const COULEURS_STATUT = { "en attente": "warning", "validée": "success", "annulée": "default" };
+const COULEURS_STATUT = { "en attente": "warning", "validée": "success", "annulée": "default", "retournée": "danger" };
+export const COULEURS_LIVRAISON = { "prévue": "default", "en cours": "info", "livrée": "success", "échouée": "danger" };
+const COULEURS_SEGMENT = { prospect: "default", "récent": "info", "fidèle": "success", inactif: "warning" };
+
+export const CANAUX: Record<E.Canal, string> = {
+  magasin: "Magasin",
+  tiktok: "TikTok",
+  whatsapp: "WhatsApp",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  site: "Site",
+  telephone: "Téléphone",
+  autre: "Autre",
+};
+const OPTIONS_CANAL = Object.entries(CANAUX).map(([valeur, libelle]) => ({ valeur, libelle }));
+export const CANAL: Champ = { nom: "canal", libelle: "Canal", options: OPTIONS_CANAL };
+
+/** Choix dont la valeur s'affiche telle quelle, avec une majuscule */
+const choix = (...valeurs: string[]) =>
+  valeurs.map((valeur) => ({ valeur, libelle: valeur[0].toUpperCase() + valeur.slice(1) }));
+
+const nomTiers = (commande: E.CommandeLiee | null | undefined) => (commande?.client ?? commande?.fournisseur)?.nom;
+const enCours = (l: E.Livraison) => l.statut === "prévue" || l.statut === "en cours";
+const enRetard = (jour: string | null) => !!jour && jour.slice(0, 10) < aujourdhui();
 
 const nomRangement = (r: E.Rangement) => (r.rayon ? `${r.rayon.nom} / ${r.nom}` : r.nom);
 
-const tiers = (titre: string, module: string) =>
-  ecran<E.Tiers>({
-    titre,
-    service: "ServiceCommande",
-    module,
-    nomLigne: (l) => l.nom,
-    colonnes: [
-      { titre: "Nom", valeur: (l) => l.nom },
-      { titre: "Adresse", valeur: (l) => l.adresse },
-      { titre: "Contact", valeur: (l) => l.contact },
-    ],
-    champs: [
-      NOM,
-      { nom: "adresse", libelle: "Adresse", facultatif: true },
-      { nom: "contact", libelle: "Contact", max: 50, facultatif: true },
-    ],
-  });
+const fournisseurs = ecran<E.Tiers>({
+  titre: "Fournisseurs",
+  service: "ServiceCommande",
+  module: "fournisseur",
+  nomLigne: (l) => l.nom,
+  colonnes: [
+    { titre: "Nom", valeur: (l) => l.nom },
+    { titre: "Adresse", valeur: (l) => l.adresse },
+    { titre: "Contact", valeur: (l) => l.contact },
+  ],
+  champs: [
+    NOM,
+    { nom: "adresse", libelle: "Adresse", facultatif: true },
+    { nom: "contact", libelle: "Contact", max: 50, facultatif: true },
+  ],
+});
 
 // Les utilisateurs, rôles, permissions et ressources se recréent à la main
 const RESTAURABLES = [
-  "produit", "categorie", "entrepot", "rayon", "rangement", "mouvementsStock", "client", "fournisseur", "commande", "notification",
+  "produit", "categorie", "entrepot", "rayon", "rangement", "mouvementsStock", "client", "fournisseur", "commande", "paiement",
+  "livraison", "campagne", "interaction", "notification",
 ];
 
 /** Champs simples d'un élément supprimé, gardé en JSON. */
@@ -106,6 +132,8 @@ function resumeCopie(contenu: string | null) {
     return contenu;
   }
 }
+
+const couleurBoutique = (p: E.Produit) => (p.enVente ? (p.prixVente === null ? "warning" : "success") : undefined);
 
 /** Tous les écrans de gestion. La clé est l'adresse de la page. */
 export const ECRANS: Record<string, Ecran> = {
@@ -124,6 +152,8 @@ export const ECRANS: Record<string, Ecran> = {
         couleur: (l) => (l.stockActuel <= l.seuilAlerte ? "danger" : "success"),
       },
       { titre: "Seuil d'alerte", valeur: (l) => formaterNombre(l.seuilAlerte) },
+      { titre: "Prix de vente", valeur: (l) => l.prixVente !== null && formaterMontant(l.prixVente) },
+      { titre: "Boutique", valeur: (l) => l.enVente && (l.prixVente === null ? "Prix manquant" : "En vente"), couleur: couleurBoutique },
     ],
     champs: [
       NOM,
@@ -138,6 +168,16 @@ export const ECRANS: Record<string, Ecran> = {
         aide: "Ensuite, le stock change avec les mouvements et les commandes validées.",
       },
       { nom: "seuilAlerte", libelle: "Seuil d'alerte", type: "nombre", min: 0 },
+      { nom: "prixVente", libelle: "Prix de vente", type: "montant", facultatif: true },
+      {
+        nom: "prixAchat",
+        libelle: "Prix d'achat",
+        type: "montant",
+        facultatif: true,
+        aide: "Sert à calculer la marge. Mis à jour par chaque achat validé.",
+      },
+      { nom: "enVente", libelle: "Montrer ce produit aux clients dans la boutique", type: "ouinon" },
+      { nom: "imageUrl", libelle: "Adresse de la photo", type: "url", max: 500, facultatif: true, aide: "Lien vers une image, en https://" },
     ],
   }),
   "Stock/categories_produits": ecran<E.Categorie>({
@@ -253,18 +293,23 @@ export const ECRANS: Record<string, Ecran> = {
     service: "ServiceCommande",
     module: "commande",
     parLots: true,
-    nomLigne: (l) => `commande n° ${l.id}`,
+    nomLigne: (l) => `commande n° ${l.id}, ${(l.client ?? l.fournisseur)?.nom ?? l.typeCommande}`,
     colonnes: [
       { titre: "Date", valeur: (l) => formaterDate(l.date) },
       { titre: "Type", valeur: (l) => l.typeCommande },
       { titre: "Client ou fournisseur", valeur: (l) => (l.client ?? l.fournisseur)?.nom },
-      { titre: "Lignes", valeur: (l) => l.details.length },
-      { titre: "Total", valeur: (l) => formaterNombre(l.details.reduce((t, d) => t + d.quantite * d.prixUnitaire, 0)) },
+      { titre: "Canal", valeur: (l) => l.canal && CANAUX[l.canal] },
+      { titre: "Total", valeur: (l) => formaterMontant(l.total) },
+      {
+        titre: "Reste à payer",
+        valeur: (l) => (l.reste < 0 ? `À rembourser : ${formaterMontant(-l.reste)}` : l.reste > 0 ? formaterMontant(l.reste) : l.paye > 0 && "Payé"),
+        couleur: (l) => (l.reste < 0 ? "danger" : l.reste === 0 && l.paye > 0 ? "success" : undefined),
+      },
       { titre: "Statut", valeur: (l) => l.statut, couleur: (l) => COULEURS_STATUT[l.statut] },
     ],
     champs: [], // Formulaire particulier : components/crud/FormulaireCommande.tsx
     modifiable: (l) => l.statut === "en attente",
-    supprimable: (l) => l.statut !== "validée",
+    supprimable: (l) => l.statut === "en attente" || l.statut === "annulée",
     actions: [
       {
         titre: "Valider",
@@ -281,6 +326,14 @@ export const ECRANS: Record<string, Ecran> = {
         visible: (l) => l.statut === "en attente",
         modification: { statut: "annulée" },
         confirmation: "Une commande annulée ne peut plus être modifiée.",
+      },
+      {
+        titre: "Marchandise retournée",
+        icone: "undo",
+        couleur: "warning",
+        visible: (l) => l.statut === "validée",
+        modification: { statut: "retournée" },
+        confirmation: "Toute la commande est annulée et le stock est remis comme avant. Un paiement déjà reçu sera à rembourser.",
       },
     ],
   }),
@@ -299,8 +352,157 @@ export const ECRANS: Record<string, Ecran> = {
       { titre: "Montant", valeur: (l) => formaterNombre(l.quantite * l.prixUnitaire) },
     ],
   }),
-  "commandes/clients": tiers("Clients", "client"),
-  "commandes/fournisseurs": tiers("Fournisseurs", "fournisseur"),
+  "commandes/fournisseurs": fournisseurs,
+  "commandes/paiements": ecran<E.Paiement>({
+    titre: "Paiements",
+    service: "ServiceCommande",
+    module: "paiement",
+    parLots: true,
+    nomLigne: (l) => `${l.type} de ${formaterMontant(l.montant)}`,
+    colonnes: [
+      { titre: "Date", valeur: (l) => formaterDate(l.date) },
+      { titre: "Commande", valeur: (l) => `n° ${l.commandeId}` },
+      { titre: "Client ou fournisseur", valeur: (l) => nomTiers(l.commande) },
+      { titre: "Type", valeur: (l) => l.type, couleur: (l) => (l.type === "remboursement" ? "warning" : undefined) },
+      { titre: "Montant", valeur: (l) => formaterMontant(l.montant) },
+      { titre: "Moyen", valeur: (l) => l.moyen },
+      { titre: "Référence", valeur: (l) => l.reference },
+    ],
+    champs: [
+      { nom: "commandeId", libelle: "Commande", relation: "commandes/commandes" },
+      { nom: "type", libelle: "Type", options: choix("paiement", "remboursement"), defaut: "paiement" },
+      { nom: "montant", libelle: "Montant", type: "montant", min: 0.01 },
+      { nom: "moyen", libelle: "Moyen", options: choix("espèces", "mobile money", "carte", "virement", "autre") },
+      { nom: "reference", libelle: "Référence", max: 100, facultatif: true, aide: "Numéro de transaction ou de reçu." },
+      DATE,
+    ],
+    // Une erreur se corrige en supprimant le paiement, qui reste dans la corbeille
+    modifiable: () => false,
+  }),
+  "commandes/livraisons": ecran<E.Livraison>({
+    titre: "Livraisons",
+    service: "ServiceCommande",
+    module: "livraison",
+    parLots: true,
+    nomLigne: (l) => `livraison n° ${l.id}`,
+    colonnes: [
+      { titre: "Sens", valeur: (l) => (l.commande?.typeCommande === "achat" ? "Entrante" : "Sortante") },
+      { titre: "Commande", valeur: (l) => `n° ${l.commandeId}` },
+      { titre: "Client ou fournisseur", valeur: (l) => nomTiers(l.commande) },
+      { titre: "Adresse", valeur: (l) => l.adresse },
+      { titre: "Transporteur", valeur: (l) => [l.transporteur, l.numeroSuivi].filter(Boolean).join(", ") },
+      {
+        titre: "Prévue le",
+        valeur: (l) => formaterJour(l.datePrevue),
+        couleur: (l) => (enCours(l) && enRetard(l.datePrevue) ? "danger" : undefined),
+      },
+      { titre: "Livrée le", valeur: (l) => formaterDate(l.dateLivraison) },
+      { titre: "Statut", valeur: (l) => l.statut, couleur: (l) => COULEURS_LIVRAISON[l.statut] },
+    ],
+    champs: [
+      { nom: "commandeId", libelle: "Commande", relation: "commandes/commandes", creationSeulement: true },
+      { nom: "transporteur", libelle: "Livreur ou transporteur", max: 100, facultatif: true },
+      { nom: "numeroSuivi", libelle: "Numéro de suivi ou téléphone du livreur", max: 100, facultatif: true, aide: "Visible par le client sur sa page de suivi." },
+      { nom: "adresse", libelle: "Adresse", facultatif: true, aide: "Laissez vide pour reprendre l'adresse du client." },
+      { nom: "datePrevue", libelle: "Date prévue", type: "date", facultatif: true },
+      { nom: "cout", libelle: "Coût pour le magasin", type: "montant", min: 0, defaut: "0" },
+      { nom: "note", libelle: "Note interne", type: "long", max: 1000, facultatif: true },
+    ],
+    actions: [
+      { titre: "En route", icone: "truck", couleur: "info", visible: (l) => l.statut === "prévue" || l.statut === "échouée", modification: { statut: "en cours" } },
+      { titre: "Livrée", icone: "check", couleur: "success", visible: enCours, modification: { statut: "livrée" } },
+      {
+        titre: "Échec de livraison",
+        icone: "times",
+        couleur: "warning",
+        visible: (l) => l.statut === "en cours",
+        modification: { statut: "échouée" },
+        confirmation: "La livraison pourra repartir. Si la marchandise revient au magasin, marquez aussi la commande comme retournée.",
+      },
+    ],
+  }),
+
+  "crm/clients": ecran<E.Client>({
+    titre: "Clients",
+    service: "ServiceCommande",
+    module: "client",
+    nomLigne: (l) => l.nom,
+    colonnes: [
+      { titre: "Nom", valeur: (l) => l.nom },
+      { titre: "Téléphone", valeur: (l) => l.telephone ?? l.contact },
+      { titre: "Adresse", valeur: (l) => l.adresse },
+      { titre: "Connu par", valeur: (l) => l.canal && CANAUX[l.canal] },
+      { titre: "Achats", valeur: (l) => l.nombreAchats },
+      { titre: "Dernier achat", valeur: (l) => formaterDate(l.dernierAchat) },
+      { titre: "Segment", valeur: (l) => l.segment, couleur: (l) => COULEURS_SEGMENT[l.segment] },
+    ],
+    champs: [
+      NOM,
+      { nom: "telephone", libelle: "Téléphone", type: "telephone", max: 20, facultatif: true, aide: "Permet de reconnaître le client quand il commande sur le site." },
+      { nom: "email", libelle: "Email", type: "email", max: 100, facultatif: true },
+      { nom: "adresse", libelle: "Adresse", facultatif: true },
+      { nom: "contact", libelle: "Autre contact", max: 50, facultatif: true },
+      { ...CANAL, libelle: "Connu par", facultatif: true, vide: "Non précisé" },
+      { nom: "note", libelle: "Note", type: "long", facultatif: true },
+    ],
+  }),
+  "crm/echanges": ecran<E.Interaction>({
+    titre: "Échanges et relances",
+    service: "ServiceCommande",
+    module: "interaction",
+    parLots: true,
+    nomLigne: (l) => `${l.type} avec ${l.client?.nom ?? "un client"}`,
+    colonnes: [
+      { titre: "Date", valeur: (l) => formaterDate(l.date) },
+      { titre: "Client", valeur: (l) => l.client?.nom },
+      { titre: "Type", valeur: (l) => l.type, couleur: (l) => (l.type === "réclamation" ? "danger" : undefined) },
+      { titre: "Contenu", valeur: (l) => l.contenu },
+      {
+        titre: "Relance",
+        valeur: (l) => l.dateRelance && `${formaterJour(l.dateRelance)}${l.relanceFaite ? " (faite)" : ""}`,
+        couleur: (l) => (relanceAFaire(l) ? "danger" : l.dateRelance ? (l.relanceFaite ? "success" : "info") : undefined),
+      },
+    ],
+    champs: [
+      { nom: "clientId", libelle: "Client", relation: "crm/clients" },
+      { nom: "type", libelle: "Type", options: choix("appel", "message", "visite", "réclamation", "autre") },
+      { nom: "contenu", libelle: "Ce qui a été dit", type: "long" },
+      { nom: "dateRelance", libelle: "À recontacter le", type: "date", facultatif: true },
+    ],
+    actions: [
+      {
+        titre: "Relance faite",
+        icone: "check",
+        couleur: "success",
+        visible: (l) => !!l.dateRelance && !l.relanceFaite,
+        modification: { relanceFaite: true },
+      },
+    ],
+  }),
+  "crm/campagnes": ecran<E.Campagne>({
+    titre: "Campagnes et lives",
+    service: "ServiceCommande",
+    module: "campagne",
+    nomLigne: (l) => l.nom,
+    colonnes: [
+      { titre: "Nom", valeur: (l) => l.nom },
+      { titre: "Type", valeur: (l) => l.type },
+      { titre: "Canal", valeur: (l) => CANAUX[l.canal] },
+      { titre: "Dépense", valeur: (l) => formaterMontant(l.depense) },
+      { titre: "Vues", valeur: (l) => l.vues !== null && formaterNombre(l.vues) },
+      { titre: "Début", valeur: (l) => formaterJour(l.dateDebut) },
+      { titre: "Fin", valeur: (l) => formaterJour(l.dateFin) },
+    ],
+    champs: [
+      NOM,
+      { nom: "type", libelle: "Type", options: choix("live", "vidéo", "publicité", "influenceur", "promotion") },
+      CANAL,
+      { nom: "depense", libelle: "Dépense", type: "montant", min: 0, defaut: "0", aide: "Publicité, cadeaux, influenceur…" },
+      { nom: "vues", libelle: "Nombre de vues", type: "nombre", min: 0, facultatif: true, aide: "À relever dans TikTok après la campagne." },
+      { nom: "dateDebut", libelle: "Début", type: "date" },
+      { nom: "dateFin", libelle: "Fin", type: "date", facultatif: true },
+    ],
+  }),
 
   "notification/notification": ecran<E.Notification>({
     titre: "Notifications",
@@ -438,6 +640,9 @@ export const ECRANS: Record<string, Ecran> = {
   }),
 };
 
+/** Date de relance atteinte, sans que le client ait été recontacté */
+export const relanceAFaire = (l: E.Interaction) => !!l.dateRelance && !l.relanceFaite && l.dateRelance.slice(0, 10) <= aujourdhui();
+
 /** Nombre de lignes que l'API donne au plus pour un écran `parLots`. */
 export const TAILLE_LOT = 1000;
 
@@ -448,9 +653,14 @@ export const MENU = [
     ecrans: ["Stock/Produits", "Stock/categories_produits", "Stock/mouvements_stock", "Stock/stock_par_rangement", "Stock/entrepots", "Stock/rayons", "Stock/rangements"],
   },
   {
-    titre: "Commandes",
+    titre: "Ventes et achats",
     icone: "shopping-cart",
-    ecrans: ["commandes/commandes", "commandes/details_commandes", "commandes/clients", "commandes/fournisseurs"],
+    ecrans: ["commandes/commandes", "commandes/paiements", "commandes/livraisons", "commandes/details_commandes", "commandes/fournisseurs"],
+  },
+  {
+    titre: "Clients",
+    icone: "address-book-o",
+    ecrans: ["crm/clients", "crm/echanges", "crm/campagnes"],
   },
   { titre: "Notifications", icone: "bell-o", ecrans: ["notification/notification"] },
   {

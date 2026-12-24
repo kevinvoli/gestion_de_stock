@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import Message from "@/components/ui/Message";
 import { messageErreur, useApi } from "@/hooks/useApi";
@@ -19,8 +19,9 @@ const versTexte = ({ nom, type }: Champ, ligne?: Ligne) => {
 };
 
 const versApi = ({ type, relation }: Champ, texte: string) => {
+  if (type === "ouinon") return texte === "true";
   if (texte === "") return null;
-  return type === "nombre" || relation ? Number(texte) : texte;
+  return type === "nombre" || type === "montant" || relation ? Number(texte) : texte;
 };
 
 /** Formulaire d'ajout, ou de modification quand `ligne` est donnée. */
@@ -30,8 +31,15 @@ export default function Formulaire({ cle, ligne }: { cle: string; ligne?: Ligne 
   const router = useRouter();
   const appeler = useApi();
   const relations = useRelations(champs.flatMap((champ) => champ.relation ?? []));
+  // Un lien peut remplir des champs à l'avance : /commandes/paiements/add?commandeId=5
+  const proposees = useSearchParams();
+  const prerempli = !ligne && proposees.size > 0;
   const [initiales] = useState<Valeurs>(() => Object.fromEntries(champs.map((champ) => [champ.nom, versTexte(champ, ligne)])));
-  const [valeurs, setValeurs] = useState(initiales);
+  const [valeurs, setValeurs] = useState<Valeurs>(() =>
+    ligne
+      ? initiales
+      : Object.fromEntries(champs.map(({ nom, defaut = "" }) => [nom, proposees.get(nom) ?? defaut])),
+  );
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<unknown>(null);
 
@@ -51,7 +59,8 @@ export default function Formulaire({ cle, ligne }: { cle: string; ligne?: Ligne 
       else if (Object.keys(corps).length > 0) {
         await appeler(cheminApi(ecran, String(ligne.id)), { methode: "PATCH", corps });
       }
-      router.push(`/${cle}`);
+      if (prerempli) router.back();
+      else router.push(`/${cle}`);
     } catch (e) {
       setErreur(e);
       setEnCours(false);

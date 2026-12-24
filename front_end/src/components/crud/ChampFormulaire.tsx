@@ -14,7 +14,16 @@ type Props = {
   modification?: boolean;
 };
 
-const TYPES_HTML = { nombre: "number", email: "email", motdepasse: "password", date: "date", texte: "text" };
+const TYPES_HTML = {
+  nombre: "number",
+  montant: "number",
+  email: "email",
+  telephone: "tel",
+  url: "url",
+  motdepasse: "password",
+  date: "date",
+  texte: "text",
+};
 
 export default function ChampFormulaire({ champ, valeur, onChange, lignes, erreur, modification = false }: Props) {
   const { nom, libelle, type = "texte", options, relation, facultatif = false, min, max, aide } = champ;
@@ -30,7 +39,19 @@ export default function ChampFormulaire({ champ, valeur, onChange, lignes, erreu
   const choix = relation
     ? (lignes ?? []).map((ligne) => ({ valeur: String(ligne.id), libelle: ECRANS[relation].nomLigne(ligne) }))
     : options;
+  // Une valeur absente de la liste (ligne ancienne, ou lecture refusée) reste choisie
+  if (relation && lignes && valeur && !choix?.some((c) => c.valeur === valeur)) choix?.unshift({ valeur, libelle: `n° ${valeur}` });
   const texteAide = garder ? "Laissez vide pour garder le mot de passe actuel." : aide;
+
+  if (type === "ouinon") {
+    return (
+      <div className="checkbox">
+        <label>
+          <input type="checkbox" id={nom} name={nom} checked={valeur === "true"} onChange={(e) => onChange(String(e.target.checked))} /> {libelle}
+        </label>
+      </div>
+    );
+  }
 
   return (
     <div className={`form-group ${erreur ? "has-error" : ""}`}>
@@ -53,7 +74,7 @@ export default function ChampFormulaire({ champ, valeur, onChange, lignes, erreu
           {...commun}
           type={TYPES_HTML[type]}
           autoComplete={type === "motdepasse" ? "new-password" : undefined}
-          {...(type === "nombre" ? { min, max, step: 1 } : { minLength: min, maxLength: max })}
+          {...(type === "nombre" || type === "montant" ? { min: min ?? 0, max, step: type === "nombre" ? 1 : 0.01 } : { minLength: min, maxLength: max })}
         />
       )}
       {(erreur ?? texteAide) && <span className="help-block">{erreur ?? texteAide}</span>}

@@ -4,8 +4,9 @@ import Link from "next/link";
 import Message from "@/components/ui/Message";
 import Page from "@/components/ui/Page";
 import { useLignes } from "@/hooks/useApi";
+import { relanceAFaire } from "@/lib/ecrans";
 import { formaterNombre } from "@/lib/format";
-import type { Commande, Notification, Produit } from "@/types/entites";
+import type { Commande, Interaction, Livraison, Notification, Produit } from "@/types/entites";
 
 type Chargement<T> = { donnees: T[] | null; erreur: string | null; incomplet: boolean };
 
@@ -21,6 +22,9 @@ export default function TableauDeBord() {
   const commandes = useLignes<Commande>("commandes/commandes");
   const notifications = useLignes<Notification>("notification/notification");
 
+  const livraisons = useLignes<Livraison>("commandes/livraisons");
+  const echanges = useLignes<Interaction>("crm/echanges");
+
   const cartes = [
     { titre: "Produits", valeur: compter(produits), couleur: "aqua", icone: "cubes", href: "/Stock/Produits" },
     { titre: "Produits en stock bas", valeur: compter(produits, stockBas), couleur: "red", icone: "warning", href: "/Stock/Produits" },
@@ -31,6 +35,14 @@ export default function TableauDeBord() {
       icone: "shopping-cart",
       href: "/commandes/commandes",
     },
+    {
+      titre: "Livraisons à faire",
+      valeur: compter(livraisons, (l) => l.statut === "prévue" || l.statut === "en cours"),
+      couleur: "blue",
+      icone: "truck",
+      href: "/commandes/livraisons",
+    },
+    { titre: "Clients à recontacter", valeur: compter(echanges, relanceAFaire), couleur: "purple", icone: "phone", href: "/crm/echanges" },
     {
       titre: "Notifications non lues",
       valeur: compter(notifications, (n) => n.status === "non-lu"),
@@ -45,7 +57,7 @@ export default function TableauDeBord() {
     <Page titre="Tableau de bord">
       <div className="row">
         {cartes.map(({ titre, valeur, couleur, icone, href }) => (
-          <div className="col-lg-3 col-xs-6" key={titre}>
+          <div className="col-lg-4 col-xs-6" key={titre}>
             <div className={`small-box bg-${couleur}`}>
               <div className="inner">
                 <h3>{valeur}</h3>

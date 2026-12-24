@@ -27,4 +27,22 @@ Mesures faites sur une base d'essai avec 5 000 produits, 50 000 mouvements, 10 0
 | Mettre le code commun dans un paquet partagé | Une vérification des copies a trouvé un seul fichier différent entre les six services. Un paquet compliquerait la compilation et Docker | **Écartée** au profit d'un contrôle automatique : `scripts/verifier-copies.mjs` |
 | Terminer `module_config` | Aucun écran ni service ne l'utilise | **Reportée** : à reprendre quand on saura quels réglages il doit gérer |
 | Mot de passe oublié par email | Un administrateur peut déjà changer un mot de passe. Il faut un compte d'envoi d'emails | **Reportée** jusqu'à la mise en ligne |
-| Limiter les essais de connexion | Aucune limite aujourd'hui, mais l'application n'est accessible que sur le PC. Une limite par email permettrait de bloquer le compte d'un autre | **Reportée**, mais obligatoire avant la mise en ligne |
+| Limiter les essais de connexion | Aucune limite aujourd'hui, mais l'application n'est accessible que sur le PC (vérifié et corrigé, voir plus bas). Une limite par email permettrait de bloquer le compte d'un autre | **Reportée**, mais obligatoire avant la mise en ligne |
+
+### Ventes, livraisons, clients et boutique
+
+| Idée | Épreuve | Résultat |
+| --- | --- | --- |
+| N'écouter que sur la machine | Le frontend et la gateway acceptaient les connexions du Wi-Fi, contrairement à ce qui est écrit plus haut. But : seul le PC peut les ouvrir | **Adoptée**. `HOTE_ECOUTE` permet de changer, Docker l'utilise |
+| Paiements partiels et reste à payer | Une vente n'avait ni paiement ni solde. But : deux paiements envoyés en même temps ne dépassent jamais le total | **Adoptée** |
+| Retour de marchandise | Une vente validée ne pouvait plus être corrigée, alors qu'un colis refusé revient. But : le stock est remis une seule fois et la vente sort du chiffre d'affaires | **Adoptée** pour la commande entière. Retour partiel **reporté** : à reprendre si le cas se présente |
+| Livraisons avec historique | But : une vente non validée ne peut pas partir, chaque étape est gardée et visible par le client | **Adoptée** |
+| Faire sortir le stock à la livraison plutôt qu'à la validation | Entre les deux, le même article pourrait être vendu deux fois | **Écartée** |
+| Marge calculée avec le prix d'achat du jour de la vente | But : changer un prix d'achat ne modifie pas les marges passées. Une vente sans prix d'achat connu est signalée, pas comptée à 100 % de marge | **Adoptée** |
+| Une permission propre aux indicateurs | Ils montrent les marges : lire les commandes ne doit pas suffire | **Adoptée** |
+| Boutique dans la même application | Un second site doublerait l'installation et la maintenance. But : aucun compte, aucun prix ni donnée privée modifiable ou visible par le client, commandes répétées bloquées | **Adoptée**, non mise en ligne |
+| Reconnaître un client du site par son téléphone | But : pas de doublon, et une personne qui saisit le numéro d'un autre ne voit ni ne change sa fiche | **Adoptée** |
+| Charger les commandes avec leurs paiements et livraisons | 1 000 commandes : 1,5 s avec des requêtes séparées, 0,1 s en une seule | **Adoptée** en une seule requête |
+| Paiement en ligne (mobile money, carte) | Il faut un contrat avec un prestataire et l'application en ligne | **Reportée** jusqu'à la mise en ligne |
+| Récupérer les vues et ventes directement dans TikTok | Il faut un compte professionnel et une autorisation de TikTok. La saisie du nombre de vues suffit aux calculs | **Reportée** |
+| Envoyer des messages automatiques aux clients | Écrire en votre nom reste votre décision. Le message WhatsApp est préparé, vous l'envoyez | **Écartée** |

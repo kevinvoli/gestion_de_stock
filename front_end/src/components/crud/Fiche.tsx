@@ -1,44 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import FicheClient from "@/components/fiches/FicheClient";
+import FicheCommande from "@/components/fiches/FicheCommande";
+import HistoriqueLivraison from "@/components/fiches/HistoriqueLivraison";
+import LienCampagne from "@/components/fiches/LienCampagne";
 import Message from "@/components/ui/Message";
 import Page from "@/components/ui/Page";
-import { useDonnees, useLignes } from "@/hooks/useApi";
+import { useDonnees } from "@/hooks/useApi";
 import { useRelations } from "@/hooks/useRelations";
 import { cheminApi, ECRANS, type Ligne } from "@/lib/ecrans";
-import { formaterNombre } from "@/lib/format";
-import type { Commande, Produit } from "@/types/entites";
 import Valeur from "./Valeur";
 
-function LignesCommande({ commande }: { commande: Commande }) {
-  const { donnees: produits } = useLignes<Produit>("Stock/Produits");
-  return (
-    <table className="table">
-      <thead>
-        <tr>
-          <th>Produit</th>
-          <th>Quantité</th>
-          <th>Prix unitaire</th>
-          <th>Montant</th>
-        </tr>
-      </thead>
-      <tbody>
-        {commande.details.map((d) => (
-          <tr key={d.id}>
-            <td>{produits?.find((p) => p.id === d.produitId)?.nom ?? `n° ${d.produitId}`}</td>
-            <td>{formaterNombre(d.quantite)}</td>
-            <td>{formaterNombre(d.prixUnitaire)}</td>
-            <td>{formaterNombre(d.quantite * d.prixUnitaire)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
+/** Partie de la fiche propre à un écran, sous ses champs. */
+const COMPLEMENTS: Record<string, React.ComponentType<{ ligne: Ligne }>> = {
+  "commandes/commandes": FicheCommande as React.ComponentType<{ ligne: Ligne }>,
+  "commandes/livraisons": HistoriqueLivraison as React.ComponentType<{ ligne: Ligne }>,
+  "crm/clients": FicheClient,
+  "crm/campagnes": LienCampagne,
+};
 
 export default function Fiche({ cle, id }: { cle: string; id: string }) {
   const ecran = ECRANS[cle];
   const { donnees: ligne, erreur, chargement } = useDonnees<Ligne>(cheminApi(ecran, id));
+  const Complement = COMPLEMENTS[cle];
   const relations = useRelations(ecran.colonnes.flatMap((c) => c.relation?.ecran ?? []));
 
   return (
@@ -58,7 +43,7 @@ export default function Fiche({ cle, id }: { cle: string; id: string }) {
                 </div>
               ))}
             </dl>
-            {cle === "commandes/commandes" && <LignesCommande commande={ligne as Commande} />}
+            {Complement && <Complement ligne={ligne} />}
           </div>
           <div className="box-footer">
             {ecran.champs && (ecran.modifiable?.(ligne) ?? true) && (

@@ -39,12 +39,10 @@ export class ClientsService {
   async resume(id: number) {
     const client = await this.findOne(id);
     const { manager } = this.repository;
-    const [achats, commandes, interactions] = await Promise.all([
-      this.lireAchats(id),
+    const [commandes, interactions] = await Promise.all([
       manager.find(Commandes, {
         where: { clientId: id },
         relations: { details: true, paiements: true },
-        relationLoadStrategy: 'query',
         order: { id: 'DESC' },
         take: 1000,
       }),
@@ -54,7 +52,6 @@ export class ClientsService {
     const validees = avecMontants.filter((commande) => commande.statut === StatutCommande.Validee);
     return {
       ...client,
-      ...resumer(achats.get(id)),
       totalAchats: arrondir(validees.reduce((somme, c) => somme + c.total, 0)),
       reste: arrondir(validees.reduce((somme, c) => somme + c.reste, 0)),
       commandes: avecMontants.slice(0, 20).map(({ id, date, statut, total, reste, codeSuivi }) => ({
@@ -78,9 +75,9 @@ export class ClientsService {
   }
 
   async findOne(id: number) {
-    const ligne = await this.repository.findOne({ where: { id } });
-    if (!ligne) throw new NotFoundException('Client introuvable');
-    return ligne;
+    const client = await this.repository.findOne({ where: { id } });
+    if (!client) throw new NotFoundException('Client introuvable');
+    return { ...client, ...resumer((await this.lireAchats(id)).get(id)) };
   }
 
   async update(id: number, dto: UpdateClientDto) {

@@ -67,6 +67,10 @@ completer(
     NEXT_PUBLIC_API_URL: 'http://localhost:3003',
     NEXTAUTH_URL: 'http://localhost:3000',
     NEXTAUTH_SECRET: secret(),
+    // Affichés dans la boutique, sur les factures et dans les messages WhatsApp
+    NEXT_PUBLIC_NOM_MAGASIN: 'Notre boutique',
+    NEXT_PUBLIC_DEVISE: 'FCFA',
+    NEXT_PUBLIC_INDICATIF: '225',
   },
   'front_end/.env',
 );

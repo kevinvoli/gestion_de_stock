@@ -97,3 +97,166 @@
   padding: 15px;
   color: #fff;
 }
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 15px 0;
+}
+
+.liste-fiche > li {
+  padding: 6px 0;
+  border-top: 1px solid #f4f4f4;
+}
+
+.texte-saisi {
+  white-space: pre-line;
+}
+
+.etapes > li {
+  margin-bottom: 6px;
+}
+
+/* Indicateurs */
+.periodes {
+  margin-bottom: 15px;
+}
+
+.aide-bloc {
+  margin: 5px 0 0;
+}
+
+.tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.tuile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 15px;
+  background: #fff;
+  border-top: 3px solid #d2d6de;
+  border-radius: 3px;
+}
+
+.tuile > strong {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.evolution-bonne {
+  color: #00703c;
+}
+
+.evolution-mauvaise {
+  color: #b3261e;
+}
+
+.graphique {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  padding-top: 34px;
+}
+
+.graphique-axe {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: -9px 0;
+  height: 218px;
+  text-align: right;
+  color: #666;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.graphique-zone {
+  position: relative;
+  display: flex;
+  height: 200px;
+  border-bottom: 1px solid #c4c8cf;
+  background: linear-gradient(#ececec, #ececec) 0 0 / 100% 1px no-repeat, linear-gradient(#ececec, #ececec) 0 50% / 100% 1px no-repeat;
+}
+
+.graphique-colonne {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 1px;
+}
+
+.graphique-colonne > span {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: #257de0;
+}
+
+.graphique-colonne.survolee {
+  background: rgba(37, 125, 224, 0.1);
+}
+
+.graphique-bulle {
+  position: absolute;
+  bottom: 100%;
+  transform: translateX(-50%);
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: #222d32;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.graphique-reperes {
+  position: relative;
+  grid-column: 2;
+  height: 24px;
+  color: #666;
+  font-size: 12px;
+}
+
+.graphique-reperes > span {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.barres {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barres > li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  margin-bottom: 14px;
+}
+
+.barres-nom {
+  overflow-wrap: anywhere;
+}
+
+.barres-valeur {
+  text-align: right;
+}
+
+.barres-trait {
+  grid-column: 1 / -1;
+  height: 8px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: #257de0;
+}

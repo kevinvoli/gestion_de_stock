@@ -52,7 +52,6 @@ export class CommandesService {
     const commandes = await this.repository.find({
       ...lot(dto),
       relations: RELATIONS,
-      relationLoadStrategy: 'query',
     });
     return commandes.map(avecMontants);
   }

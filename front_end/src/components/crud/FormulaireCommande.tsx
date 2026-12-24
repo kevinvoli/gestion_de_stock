@@ -6,12 +6,13 @@ import { useRef, useState } from "react";
 import Message from "@/components/ui/Message";
 import { messageErreur, useApi } from "@/hooks/useApi";
 import { useRelations } from "@/hooks/useRelations";
-import { cheminApi, ECRANS } from "@/lib/ecrans";
-import { formaterNombre } from "@/lib/format";
-import type { Commande } from "@/types/entites";
+import { CANAL, cheminApi, ECRANS } from "@/lib/ecrans";
+import { formaterMontant } from "@/lib/magasin";
+import type { Commande, Produit } from "@/types/entites";
 import ChampFormulaire from "./ChampFormulaire";
 
 const CLE = "commandes/commandes";
+const CAMPAGNES = "crm/campagnes";
 const PRODUITS = "Stock/Produits";
 
 type LigneSaisie = { cle: number; produitId: string; quantite: string; prixUnitaire: string };
@@ -20,7 +21,7 @@ type LigneSaisie = { cle: number; produitId: string; quantite: string; prixUnita
 export default function FormulaireCommande({ commande }: { commande?: Commande }) {
   const router = useRouter();
   const appeler = useApi();
-  const relations = useRelations(["commandes/clients", "commandes/fournisseurs", PRODUITS]);
+  const relations = useRelations(["crm/clients", "commandes/fournisseurs", CAMPAGNES, PRODUITS]);
   const prochaineCle = useRef(1);
   const nouvelleLigne = (): LigneSaisie => ({ cle: prochaineCle.current++, produitId: "", quantite: "1", prixUnitaire: "" });
 
@@ -28,6 +29,11 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
   const [tiersId, setTiersId] = useState(String(commande?.clientId ?? commande?.fournisseurId ?? ""));
   const dateInitiale = commande?.date?.slice(0, 10) ?? "";
   const [date, setDate] = useState(dateInitiale);
+  const [canal, setCanal] = useState<string>(commande?.canal ?? (commande ? "" : "magasin"));
+  const [campagneId, setCampagneId] = useState(String(commande?.campagneId ?? ""));
+  const [remise, setRemise] = useState(String(commande?.remise ?? 0));
+  const [fraisLivraison, setFraisLivraison] = useState(String(commande?.fraisLivraison ?? 0));
+  const [note, setNote] = useState(commande?.note ?? "");
   const [lignes, setLignes] = useState<LigneSaisie[]>(
     () =>
       commande?.details.map((d) => ({
@@ -41,9 +47,17 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
   const [erreur, setErreur] = useState<string | null>(null);
 
   const vente = type === "vente";
-  const total = lignes.reduce((t, l) => t + Number(l.quantite) * Number(l.prixUnitaire), 0);
+  const total =
+    lignes.reduce((t, l) => t + Number(l.quantite) * Number(l.prixUnitaire), 0) - Number(remise) + Number(fraisLivraison);
   const changerLigne = (cle: number, changement: Partial<LigneSaisie>) =>
     setLignes((ls) => ls.map((l) => (l.cle === cle ? { ...l, ...changement } : l)));
+
+  /** Propose le prix connu du produit choisi ; il reste modifiable. */
+  function choisirProduit(cle: number, produitId: string) {
+    const produit = (relations[PRODUITS] as Produit[] | null)?.find((p) => String(p.id) === produitId);
+    const prix = vente ? produit?.prixVente : produit?.prixAchat;
+    changerLigne(cle, { produitId, ...(prix === null || prix === undefined ? {} : { prixUnitaire: String(prix) }) });
+  }
 
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault();
@@ -51,6 +65,10 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
     const corps = {
       typeCommande: type,
       [vente ? "clientId" : "fournisseurId"]: Number(tiersId),
+      ...(vente ? { canal: canal || null, campagneId: campagneId ? Number(campagneId) : null } : {}),
+      remise: Number(remise),
+      fraisLivraison: Number(fraisLivraison),
+      note: note || null,
       ...(date && date !== dateInitiale ? { date } : {}),
       details: lignes.map((l) => ({
         produitId: Number(l.produitId),
@@ -99,11 +117,11 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
               champ={{
                 nom: "tiers",
                 libelle: vente ? "Client" : "Fournisseur",
-                relation: vente ? "commandes/clients" : "commandes/fournisseurs",
+                relation: vente ? "crm/clients" : "commandes/fournisseurs",
               }}
               valeur={tiersId}
               onChange={setTiersId}
-              lignes={relations[vente ? "commandes/clients" : "commandes/fournisseurs"]}
+              lignes={relations[vente ? "crm/clients" : "commandes/fournisseurs"]}
             />
           </div>
           <div className="col-sm-4">
@@ -114,6 +132,22 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
             />
           </div>
         </div>
+
+        {vente && (
+          <div className="row">
+            <div className="col-sm-4">
+              <ChampFormulaire champ={{ ...CANAL, facultatif: true, vide: "Non précisé" }} valeur={canal} onChange={setCanal} />
+            </div>
+            <div className="col-sm-8">
+              <ChampFormulaire
+                champ={{ nom: "campagneId", libelle: "Live ou campagne qui a amené la vente", relation: CAMPAGNES, facultatif: true, vide: "Aucune" }}
+                valeur={campagneId}
+                onChange={setCampagneId}
+                lignes={relations[CAMPAGNES]}
+              />
+            </div>
+          </div>
+        )}
 
         <div className="table-responsive">
           <table className="table">
@@ -135,7 +169,7 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
                       aria-label="Produit"
                       required
                       value={ligne.produitId}
-                      onChange={(e) => changerLigne(ligne.cle, { produitId: e.target.value })}
+                      onChange={(e) => choisirProduit(ligne.cle, e.target.value)}
                     >
                       <option value="">{relations[PRODUITS] ? "Choisir" : "Chargement…"}</option>
                       {relations[PRODUITS]?.map((produit) => (
@@ -169,7 +203,7 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
                       onChange={(e) => changerLigne(ligne.cle, { prixUnitaire: e.target.value })}
                     />
                   </td>
-                  <td>{formaterNombre(Number(ligne.quantite) * Number(ligne.prixUnitaire))}</td>
+                  <td>{formaterMontant(Number(ligne.quantite) * Number(ligne.prixUnitaire))}</td>
                   <td>
                     <button
                       type="button"
@@ -192,11 +226,25 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
                     <i className="fa fa-plus" /> Ajouter une ligne
                   </button>
                 </td>
-                <th colSpan={2}>Total : {formaterNombre(total)}</th>
+                <th colSpan={2}>Total : {formaterMontant(total)}</th>
               </tr>
             </tfoot>
           </table>
         </div>
+
+        <div className="row">
+          <div className="col-sm-4">
+            <ChampFormulaire champ={{ nom: "remise", libelle: "Remise", type: "montant" }} valeur={remise} onChange={setRemise} />
+          </div>
+          <div className="col-sm-4">
+            <ChampFormulaire
+              champ={{ nom: "fraisLivraison", libelle: vente ? "Livraison payée par le client" : "Frais de livraison", type: "montant" }}
+              valeur={fraisLivraison}
+              onChange={setFraisLivraison}
+            />
+          </div>
+        </div>
+        <ChampFormulaire champ={{ nom: "note", libelle: "Note", type: "long", max: 1000, facultatif: true }} valeur={note} onChange={setNote} />
       </div>
       <div className="box-footer">
         <button type="submit" className="btn btn-primary" disabled={enCours || !appeler}>
