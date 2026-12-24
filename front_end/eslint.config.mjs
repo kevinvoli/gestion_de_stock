@@ -10,6 +10,8 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
+  // Fichiers du modèle AdminLTE, repris tels quels
+  { ignores: ["src/styles/**", "src/css/**", "public/**", "modeles-adminlte/**", ".next/**", "next-env.d.ts"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
 ];
 

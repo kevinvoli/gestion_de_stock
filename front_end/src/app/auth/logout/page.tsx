@@ -1,14 +1,11 @@
-"use client"
+"use client";
+
 import { signOut } from "next-auth/react";
 import { useEffect } from "react";
 
-export default function Logout() {
+export default function Deconnexion() {
   useEffect(() => {
-    signOut({ callbackUrl: "/auth/login" }); // Redirige après déconnexion
+    signOut({ callbackUrl: "/auth/login" });
   }, []);
-  return (
-   <>
-    return <p>Déconnexion en cours...</p>;
-   </>
-  )
+  return <p>Déconnexion en cours…</p>;
 }

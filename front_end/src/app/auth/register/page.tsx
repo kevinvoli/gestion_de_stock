@@ -1,98 +1,71 @@
 "use client";
 
-import Checkbox from "@/components/UI/input/inputChackbox";
+import Link from "next/link";
 import { useState } from "react";
+import ChampFormulaire from "@/components/crud/ChampFormulaire";
+import Message from "@/components/ui/Message";
+import { messageErreur } from "@/hooks/useApi";
+import { appelerApi, ErreurApi } from "@/lib/api";
+import type { Champ } from "@/lib/ecrans";
 
+const CHAMPS: Champ[] = [
+  { nom: "name", libelle: "Nom", min: 3, max: 100 },
+  { nom: "email", libelle: "Email", type: "email", max: 100 },
+  { nom: "password", libelle: "Mot de passe", type: "motdepasse", min: 8, max: 72, aide: "8 caractères au moins." },
+];
 
+export default function Inscription() {
+  const [valeurs, setValeurs] = useState<Record<string, string>>({ name: "", email: "", password: "" });
+  const [erreur, setErreur] = useState<unknown>(null);
+  const [etat, setEtat] = useState<"saisie" | "envoi" | "cree">("saisie");
 
-export default function Register(){
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  async function inscrire(e: React.FormEvent) {
     e.preventDefault();
-    console.log({email,password,name});
-    
-    const response = await fetch("http://localhost:3003/gateway/create_user?service=authService&module=auth", { 
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, name }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Erreur HTTP : ${response.status} ${response.statusText}`);
+    setErreur(null);
+    setEtat("envoi");
+    try {
+      await appelerApi("gateway/create_user", { methode: "POST", corps: valeurs });
+      setEtat("cree");
+    } catch (e) {
+      setErreur(e);
+      setEtat("saisie");
     }
-    // drgodrogo
-    const matches = await response.json();
-    const message = `http://localhost:3000/confirmation?token=${matches.token}`
-    console.log("le message du user :",message);
-    console.log("les data json",matches);
-    
-    
-    // Vérifie que les données sont un tableau
-    if (!Array.isArray(matches)) {
-      throw new Error("Les données reçues ne sont pas un tableau de matchs.");
-    }
-  
-  };
+  }
 
+  if (etat === "cree") {
+    return (
+      <>
+        <Message type="success">
+          Votre compte est créé. Un administrateur doit maintenant vous donner un rôle pour que vous puissiez voir les données.
+        </Message>
+        <Link href="/auth/login" className="btn btn-primary btn-block">
+          Se connecter
+        </Link>
+      </>
+    );
+  }
+
+  const erreursChamps = erreur instanceof ErreurApi ? erreur.champs : {};
   return (
     <>
-
-
-    <div className="register-box">
-      <div className="register-logo">
-        <a href="/"><b>Admin</b>LTE</a>
-      </div>
-
-      <div  className="register-box-body">
-        <p  className="login-box-msg">Register a new membership</p>
-
-        <form onSubmit={handleSubmit} method="post">
-        <h2 className="text-xl font-bold mb-4">Inscription</h2>
-
-          <div  className="form-group has-feedback">
-            <input type="email"  className="form-control" placeholder="Email" value={email} onChange={(e)=>setEmail(e.target.value)} />
-            <span  className="glyphicon glyphicon-envelope form-control-feedback"></span>
-          
-          </div>
-          <div  className="form-group has-feedback">
-            <input type="text"  className="form-control" placeholder="Name" value={name} onChange={(e)=>setName(e.target.value)}/>
-            <span  className="glyphicon glyphicon-user form-control-feedback"></span>
-          </div>
-          <div  className="form-group has-feedback">
-            <input type="password"  className="form-control" placeholder="Password" value={password} onChange={(e)=>setPassword(e.target.value)}/>
-            <span  className="glyphicon glyphicon-lock form-control-feedback"></span>
-          </div>
-          
-          <div  className="row">
-            <div  className="col-xs-8">    
-              <div  className="checkbox icheck">
-                <Checkbox/>
-              </div>                        
-            </div>
-            {/* <!-- /.col --> */}
-            <div  className="col-xs-4">
-              <button type="submit"  className="btn btn-primary btn-block btn-flat">Register</button>
-            </div>
-            {/* <!-- /.col --> */}
-          </div>
-        </form>        
-
-        <div  className="social-auth-links text-center">
-          <p>- OR -</p>
-          <a href="#"  className="btn btn-block btn-social btn-facebook btn-flat"><i  className="fa fa-facebook"></i> Sign up using Facebook</a>
-          <a href="#"  className="btn btn-block btn-social btn-google-plus btn-flat"><i  className="fa fa-google-plus"></i> Sign up using Google+</a>
-        </div>
-
-        <a href="/pages/login"  className="text-center">I already have a membership</a>
-      </div>
-      {/* <!-- /.form-box --> */}
- 
-    </div>
+      <p className="login-box-msg">Créer un compte</p>
+      <Message>{erreur ? messageErreur(erreur) : null}</Message>
+      <form onSubmit={inscrire}>
+        {CHAMPS.map((champ) => (
+          <ChampFormulaire
+            key={champ.nom}
+            champ={champ}
+            valeur={valeurs[champ.nom]}
+            onChange={(valeur) => setValeurs((v) => ({ ...v, [champ.nom]: valeur }))}
+            erreur={erreursChamps[champ.nom]}
+          />
+        ))}
+        <button type="submit" className="btn btn-primary btn-block" disabled={etat === "envoi"}>
+          Créer le compte
+        </button>
+      </form>
+      <br />
+      <Link href="/auth/login">J&apos;ai déjà un compte</Link>
     </>
-  )
+  );
 }
- 

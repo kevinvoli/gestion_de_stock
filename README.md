@@ -1,145 +1,93 @@
-# 🗃️ Gestion de Stock
+# Gestion de stock
 
-📌 **Résumé** :  
-Ce projet est une application web de **gestion de stocks**, développée en architecture **microservices**. Il inclut un front-end (panel admin) et plusieurs services back-end, dont un **gateway** et un **service d’authentification**.  
-➡️ Ce projet a été réalisé en **collaboration**, chaque développeur s’est concentré sur des services spécifiques.
+Application web de gestion de stock en microservices : un frontend d'administration, une gateway et des services métier.
 
----
+- **Kevin Voli** : frontend, authentification, gateway, stock, logs
+- **AZEEZ RIDWAN** : une partie du frontend, contrôle d'accès, notifications, commandes
 
-## 🙋‍♂️ À propos du projet
+## Fonctionnalités
 
-- 👤 **Kevin Voli** : Développement du **frontend** (React/Next.js), du **service d’authentification**, **gateway**, **stock**, **log**.
-- 👥 **AZEEZ RIDWAN** : Développement d'une partie du **front-end**, des services **access-control**, **notification**, **commande**.
+- Produits, catégories, entrepôts, rayons, rangements
+- Mouvements de stock : chaque entrée ou sortie met le stock du produit à jour
+- Commandes d'achat et de vente : une commande validée met le stock à jour une seule fois
+- Alerte quand un produit atteint son seuil
+- Utilisateurs, rôles et permissions par ressource (lire, ajouter, modifier, supprimer)
+- Journal des actions et des appels entre services
 
+## Les modules
 
+| Dossier | Rôle | Port |
+| --- | --- | --- |
+| `front_end` | Interface (Next.js) | 3000 |
+| `module_gateway` | Seule porte d'entrée de l'API (HTTP) | 3003 |
+| `module_stock` | Produits, emplacements, mouvements | 3001 |
+| `module_log` | Journal et corbeille | 3004 |
+| `module_commande` | Clients, fournisseurs, commandes | 3005 |
+| `module_notification` | Notifications | 3006 |
+| `module_auth` | Connexion, utilisateurs, rôles, permissions | 3013 |
+| `module_config` | Paramètres (en cours de développement) | 3017 |
 
----
+Les services sont en NestJS, TypeORM et MySQL. Ils parlent à la gateway en TCP et n'acceptent que les appels qui portent la clé `SERVICE_API_KEY`.
 
-## 🔧 Stack technique
+Les premières versions Python des commandes, des notifications et du contrôle d'accès sont gardées dans la branche `archive/modules-python`.
 
-- 🔹 Frontend : React, Next.js, Tailwind CSS
-- 🔹 Backend : NestJS, TypeORM, MySQL, Python, Fastapi, Asyncio
-- 🔹 Architecture : Microservices (communication via protocole TCP)
-- 🔹 Authentification : JWT
-- 🔹 Permissions : Rôles, autorisations dynamiques
-- 🔹 Export de données : PDF, CSV
+## Installation
 
----
-
-## ✨ Fonctionnalités
-
-- ✅ Authentification avec JWT
-- ✅ Gestion des rôles et permissions
-- ✅ CRUD Produits / Utilisateurs / Stocks
-- ✅ Exportation des données en PDF et CSV
-- ✅ Recherche dynamique
-- ✅ Interface d'administration (Next.js)
-
----
-
-## 📸 Aperçu
-
-![Aperçu de l'application](https://via.placeholder.com/800x400.png?text=Screenshot+disponible+bientôt)
-
----
-
-## 🚀 Lancer le projet localement
-
-### Prérequis
-
-- Node.js >= 18
-- Python >= 3.9
-- MySQL installé et lancé localement
-- Un fichier `.env` dans **chaque module** (frontend, gateway, auth-service, etc.)
-- Un fichier `requirements.txt` dans **les modules** notification, access-control
-
-### Exemple de `.env` à créer dans chaque service back-end :
-
-```env
-MYSQL_HOST=localhost
-MYSQL_PORT=3306
-MYSQL_USER=root
-MYSQL_PASSWORD=motdepasse
-MYSQL_DATABASE=gestion_stock
-SERVER_PORT=3001 
-```
-
-
-### Exemple de `.env` à créer pour le frontEnd :
-
-NEXTAUTH_SECRET="H2sn4MCR5tNjOrtVMll2TRUGZo/fnFbXJ+8Suc/9Ez8=" # Added by `npx auth`. Read more: https://cli.authjs.dev
-NEXTAUTH_URL=http://localhost:3000 
-
-# Lancer le projet
-
-### Cloner le projet
-```bash
-git clone https://github.com/kevinvoli/gestion_de_stock/
-cd gestion-stock
-```
-
-### Lancer les services backend ( NestJS + microservices )
->⚠️🚨 Commencer par lancer le module **gateway** en premier
+Il faut Node.js 20 ou plus récent, et MySQL démarré.
 
 ```bash
-cd ./module_gateway
-npm install
-npm run start:dev
+git clone https://github.com/kevinvoli/gestion_de_stock.git
+cd gestion_de_stock
 ```
+
+1. Créer la base dans MySQL :
+
+   ```sql
+   CREATE DATABASE gestion_stock;
+   ```
+
+2. Installer les dépendances et créer les fichiers `.env` :
+
+   ```bash
+   node scripts/installer.mjs
+   node scripts/init-env.mjs
+   ```
+
+   `init-env.mjs` génère les clés secrètes et ne change jamais une valeur déjà présente. Mettez ensuite votre mot de passe MySQL dans `MYSQL_PASSWORD`, dans le `.env` de chaque module.
+
+3. Créer les permissions et le compte administrateur :
+
+   ```bash
+   cd module_auth
+   npm run seed
+   cd ..
+   ```
+
+   L'email et le mot de passe du compte sont dans `module_auth/.env` (`ADMIN_EMAIL` et `ADMIN_PASSWORD`).
+
+4. Tout démarrer :
+
+   ```bash
+   node scripts/demarrer.mjs
+   ```
+
+   Ouvrez ensuite http://localhost:3000. On peut aussi démarrer chaque module à part avec `npm run start:dev` ; l'ordre n'a pas d'importance.
+
+**Si la base contient déjà des données, sauvegardez-la avant le premier démarrage** : les services mettent la structure des tables à jour eux-mêmes. Pour l'empêcher, ajoutez `DB_SYNC=false` dans les `.env`.
+
+Ne mettez jamais un fichier `.env` ni une clé secrète dans Git.
+
+## Ajouter un écran
+
+Les listes, formulaires et fiches du frontend sont décrits dans `front_end/src/lib/ecrans.ts`. Pour un nouvel écran, ajoutez sa description dans `ECRANS` et son adresse dans `MENU`.
+
+## Tests
+
+Les tests passent par la gateway et écrivent dans la base : utilisez une base de **test**. Il faut Bash (Git Bash sous Windows).
 
 ```bash
-cd ./module_auth
-npm install
-npm run start:dev
+for module in module_*; do (cd "$module" && npm run build); done
+bash tests/demarrer.sh
 ```
 
-```bash
-cd ./module_log
-npm install
-npm run start:dev
-```
-
-```bash
-cd ./module_stock
-npm install
-npm run start:dev
-```
-
-### Lancer les services backend ( FastApi + microservices )
-```bash
-cd ./module_notification
-python -m venv venv # Créer un environnement virtuel sur Mac/Linux/Windows
-source venv/bin/activate # Activer l'environnement virtuel sur Mac/Linux
-venv\Scripts\activate.bat # Activer l'environnement virtuel sur Windows (PowerShell)
-pip install -r requiments.txt
-cd ./src
-python main.py
-```
-
-```bash
-cd ./module_access_control
-python -m venv venv # Créer un environnement virtuel sur Mac/Linux/Windows
-source venv/bin/activate # Activer l'environnement virtuel sur Mac/Linux
-venv\Scripts\activate.bat # Activer l'environnement virtuel sur Windows (PowerShell)
-pip install -r requiments.txt
-cd ./src
-python main.py
-```
-
-```bash
-cd ./module_commande
-python -m venv venv # Créer un environnement virtuel sur Mac/Linux/Windows
-source venv/bin/activate # Activer l'environnement virtuel sur Mac/Linux
-venv\Scripts\activate.bat # Activer l'environnement virtuel sur Windows (PowerShell)
-pip install -r requiments.txt
-cd ./src
-python main.py
-```
-
-
-### Lancer le frontend
-```bash
-cd ./frontEnd/
-npm install
-npm run dev
-```
+GitHub lance ces tests et la compilation du frontend à chaque envoi sur `main` et sur chaque pull request.

@@ -16,6 +16,11 @@ export class JournalServicesService {
   }
 
   findAll() {
-    return this.journalServicesRepository.find({ order: { id: 'DESC' }, take: 1000 });
+    return this.journalServicesRepository.find({
+      select: { serviceCible2: { id: true, nom: true } }, // jamais la clé du service
+      relations: { serviceCible2: true },
+      order: { id: 'DESC' },
+      take: 1000,
+    });
   }
 }

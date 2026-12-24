@@ -1,11 +1,5 @@
-import Index from '@/app/pages/page';
+import { redirect } from "next/navigation";
 
-
-export default function Home() {
-  
-  return (
-   <>
-    <Index/>
-   </>
-  )
+export default function Accueil() {
+  redirect("/dashboard");
 }
