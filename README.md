@@ -107,7 +107,7 @@ Elle est à l'adresse `/boutique`. Un produit y apparaît quand « Montrer ce pr
 - Les prix viennent toujours du serveur. Le stock exact, les prix d'achat et les fiches clients ne sont jamais envoyés au navigateur.
 - Le client suit sa commande avec un lien secret, sans nom ni téléphone sur la page.
 
-Le nom du magasin, la monnaie et l'indicatif téléphonique se règlent dans `front_end/.env` : `NEXT_PUBLIC_NOM_MAGASIN`, `NEXT_PUBLIC_DEVISE`, `NEXT_PUBLIC_INDICATIF`. Les liens vers le magasin sont facultatifs et restent cachés tant qu'ils sont vides : `NEXT_PUBLIC_WHATSAPP` (numéro), `NEXT_PUBLIC_TIKTOK`, `NEXT_PUBLIC_FACEBOOK`, `NEXT_PUBLIC_INSTAGRAM` (adresses en `https://`). Après un changement, relancez `npm run build` dans `front_end`, puis l'application.
+Le nom du magasin, la monnaie et l'indicatif téléphonique se règlent dans `front_end/.env` : `NEXT_PUBLIC_NOM_MAGASIN`, `NEXT_PUBLIC_DEVISE`, `NEXT_PUBLIC_INDICATIF`. Les liens vers le magasin sont facultatifs et restent cachés tant qu'ils sont vides : `NEXT_PUBLIC_WHATSAPP` (numéro), `NEXT_PUBLIC_TIKTOK`, `NEXT_PUBLIC_FACEBOOK`, `NEXT_PUBLIC_INSTAGRAM` (adresses en `https://`). Relancez le frontend après un changement.
 
 L'application n'écoute que sur la machine où elle tourne : ni les autres appareils du réseau ni internet ne peuvent l'ouvrir. Avant de la mettre en ligne, il faut un hébergement, un nom de domaine en HTTPS et une limite des essais de connexion (voir [DECISIONS.md](DECISIONS.md)). Derrière un proxy, réglez aussi `trust proxy` dans la gateway, sinon la limite de commandes par adresse compte tous les clients ensemble.
 
