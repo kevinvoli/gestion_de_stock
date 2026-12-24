@@ -9,6 +9,7 @@ import Tableau from "@/components/ui/Tableau";
 import { messageErreur, useApi, useLignes } from "@/hooks/useApi";
 import { useRelations } from "@/hooks/useRelations";
 import { type ActionLigne, cheminApi, ECRANS, type Ligne } from "@/lib/ecrans";
+import { formaterNombre } from "@/lib/format";
 import Valeur, { texteColonne } from "./Valeur";
 
 const SUPPRIMER = "supprimer";
@@ -17,7 +18,7 @@ type Demande = { ligne: Ligne; action: ActionLigne<Ligne> | typeof SUPPRIMER };
 export default function Liste({ cle }: { cle: string }) {
   const ecran = ECRANS[cle];
   const appeler = useApi();
-  const { donnees: lignes, erreur, recharger } = useLignes<Ligne>(cle);
+  const { donnees: lignes, erreur, recharger, incomplet, chargerPlus } = useLignes<Ligne>(cle);
   const relations = useRelations(ecran.colonnes.flatMap((c) => c.relation?.ecran ?? []));
   const [demande, setDemande] = useState<Demande | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -29,8 +30,12 @@ export default function Liste({ cle }: { cle: string }) {
     setErreurAction(null);
     try {
       await appeler(
-        cheminApi(ecran, String(ligne.id)),
-        action === SUPPRIMER ? { methode: "DELETE" } : { methode: "PATCH", corps: action.modification },
+        action !== SUPPRIMER && action.adresse ? action.adresse(ligne) : cheminApi(ecran, String(ligne.id)),
+        action === SUPPRIMER
+          ? { methode: "DELETE" }
+          : action.adresse
+            ? { methode: "POST" }
+            : { methode: "PATCH", corps: action.modification },
       );
       await recharger();
     } catch (e) {
@@ -107,6 +112,14 @@ export default function Liste({ cle }: { cle: string }) {
           </tr>
         )}
       </Tableau>
+      {incomplet && (
+        <p>
+          Seules les {formaterNombre(lignes?.length ?? 0)} lignes les plus récentes sont chargées ; la recherche et les exports portent sur elles.{" "}
+          <button type="button" className="btn btn-default btn-sm" onClick={() => chargerPlus().catch((e) => setErreurAction(messageErreur(e)))}>
+            Charger les plus anciennes
+          </button>
+        </p>
+      )}
       {demande && (
         <Confirmation
           titre={`${demande.action === SUPPRIMER ? "Supprimer" : demande.action.titre} : ${ecran.nomLigne(demande.ligne)}`}

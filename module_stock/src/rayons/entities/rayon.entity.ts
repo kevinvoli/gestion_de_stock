@@ -29,7 +29,7 @@ export class Rayons {
   rangements: Rangements[];
 
   @ManyToOne(() => Entrepots, (entrepots) => entrepots.rayons, {
-    onDelete: "CASCADE",
+    onDelete: "RESTRICT",
     onUpdate: "RESTRICT",
   })
   @JoinColumn([{ name: "entrepot_id", referencedColumnName: "id" }])

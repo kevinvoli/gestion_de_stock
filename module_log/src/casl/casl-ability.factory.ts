@@ -1,7 +1,9 @@
-import { Ability, AbilityBuilder, AbilityClass, InferSubjects } from '@casl/ability';
+import { Ability, AbilityBuilder, AbilityClass, ExtractSubjectType, InferSubjects } from '@casl/ability';
 import { Injectable } from '@nestjs/common';
-
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { EntityLoader } from './entity-loader.service'; // Service de chargement dynamique
+import { getMetadataArgsStorage } from 'typeorm';
 
 import { Action } from './entities/permission.entity';
 import { CreatePermissionDto } from './dto/create-permission.dto';
@@ -18,7 +20,7 @@ export class CaslAbilityFactory {
   }
   async createForUser(permission: CreatePermissionDto[]) {
     
-    console.log("mes  ",this.subjects);        
+    // console.log("mes  ",permission,this.subjects);        
     
     const { can, cannot, build } = new AbilityBuilder<
       Ability<[Action, string]> // On utilise `string` pour les sujets
@@ -31,10 +33,10 @@ export class CaslAbilityFactory {
       const action = permission.action ;
       const resource = permission.module.toLowerCase() ;
       const conditions = permission.conditions || {};
-
-      // Vérifie si la ressource existe dans les entités connues
-      
-      if (normalizedSubjects.includes(resource)) {    
+   
+      if (normalizedSubjects.includes(resource)) {   
+        // console.log("la resssource:", normalizedSubjects,action);
+         
         can(action, resource, conditions);
       }
     });

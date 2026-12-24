@@ -7,11 +7,12 @@ import { useLignes } from "@/hooks/useApi";
 import { formaterNombre } from "@/lib/format";
 import type { Commande, Notification, Produit } from "@/types/entites";
 
-type Chargement<T> = { donnees: T[] | null; erreur: string | null };
+type Chargement<T> = { donnees: T[] | null; erreur: string | null; incomplet: boolean };
 
-/** Nombre de lignes, « … » pendant le chargement, « – » si l'utilisateur ne peut pas les lire. */
-const compter = <T,>({ donnees, erreur }: Chargement<T>, garder: (ligne: T) => boolean = () => true) =>
-  donnees ? formaterNombre(donnees.filter(garder).length) : erreur ? "–" : "…";
+/** Nombre de lignes, « … » pendant le chargement, « – » si l'utilisateur ne peut pas les lire,
+ * « + » si d'anciennes lignes ne sont pas comptées. */
+const compter = <T,>({ donnees, erreur, incomplet }: Chargement<T>, garder: (ligne: T) => boolean = () => true) =>
+  donnees ? formaterNombre(donnees.filter(garder).length) + (incomplet ? " +" : "") : erreur ? "–" : "…";
 
 const stockBas = (p: Produit) => p.stockActuel <= p.seuilAlerte;
 

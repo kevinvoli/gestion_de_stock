@@ -357,12 +357,53 @@ test('la quantité est suivie par rangement', async () => {
   assert.equal(await stock(produitId), 1);
 });
 
-test('un élément supprimé est gardé dans la corbeille', async () => {
+test('corbeille : un élément supprimé peut être restauré, avec le droit de créer', async () => {
   const corbeille = ressource(admin, 'logService', 'corbeille');
+  const restaurer = (id, token = admin) => appel('POST', `gateway/corbeille/${id}/restaurer`, { token });
+  const copieDe = (module, id) =>
+    attendre(async () => ok(await corbeille.lister()).find((c) => c.typeElement === module && JSON.parse(c.contenu).id === id));
+
   const { id } = await nouvelleCategorie();
   ok(await categories.supprimer(id));
-  const copie = await attendre(async () =>
-    ok(await corbeille.lister()).find((c) => c.typeElement === 'categorie' && JSON.parse(c.contenu).id === id));
-  assert.equal(JSON.parse(copie.contenu).nom, `Cat ${suffixe}`);
-  assert.equal((await corbeille.creer({ typeElement: 'x', contenu: '{}' })).statut, 500 /* commande inexistante */);
+  const copie = await copieDe('categorie', id);
+  const { token } = await compte('curieux', ['read corbeille', 'read categories']);
+  assert.equal((await restaurer(copie.id, token)).statut, 403);
+  const { id: nouvelle } = ok(await restaurer(copie.id));
+  assert.equal(ok(await categories.lire(nouvelle)).nom, `Cat ${suffixe}`);
+  assert.equal((await restaurer(copie.id)).statut, 404);
+
+  // Restaurer un mouvement remet aussi le stock
+  const produit = await nouveauProduit(10);
+  const entree = ok(await mouvements.creer({ produitId: produit.id, typeMouvement: 'entrée', quantite: 5 }));
+  ok(await mouvements.supprimer(entree.id));
+  assert.equal(await stock(produit.id), 10);
+  ok(await restaurer((await copieDe('mouvementsStock', entree.id)).id));
+  assert.equal(await stock(produit.id), 15);
+
+  const { user } = await compte('parti', ['read produits']);
+  ok(await utilisateurs.supprimer(user.id));
+  const copieCompte = await copieDe('utilisateurs', user.id);
+  assert.ok(!copieCompte.contenu.includes('password'));
+  assert.equal((await restaurer(copieCompte.id)).statut, 400);
+});
+
+test('un entrepôt qui a des rayons ne peut pas être supprimé', async () => {
+  const entrepots = ressource(admin, 'ServiceStock', 'entrepot');
+  const { id } = ok(await entrepots.creer({ nom: `Plein ${suffixe}`, adresse: 'x' }));
+  const rayons = ressource(admin, 'ServiceStock', 'rayon');
+  const rayon = ok(await rayons.creer({ nom: 'R', entrepotId: id }));
+  assert.equal((await entrepots.supprimer(id)).statut, 409);
+  ok(await rayons.lire(rayon.id));
+  ok(await rayons.supprimer(rayon.id));
+  ok(await entrepots.supprimer(id));
+});
+
+test('les longues listes se lisent par lots, sans trou ni doublon', async () => {
+  const lire = async (avant) =>
+    ok(await appel('GET', `gateway?service=ServiceStock&module=mouvementsStock${avant ? `&avant=${avant}` : ''}`, { token: admin }));
+  const lot = await lire();
+  const milieu = lot[Math.floor(lot.length / 2)].id;
+  assert.ok(lot.length <= 1000);
+  assert.equal((await lire(milieu))[0].id, lot[Math.floor(lot.length / 2) + 1].id);
+  assert.equal((await appel('GET', 'gateway?service=ServiceStock&module=mouvementsStock&avant=x', { token: admin })).statut, 400);
 });

@@ -8,6 +8,7 @@ import { CheckPolicies } from 'src/casl/decorators/policies.decorator';
 import { Action } from 'src/casl/entities/permission.entity';
 import { validationRpc } from 'src/utils/validation.pipe';
 import { CleApiGuard } from 'src/utils/cle-api';
+import { ListeDto } from 'src/utils/liste';
 
 @Controller()
 @UsePipes(validationRpc())
@@ -27,8 +28,8 @@ export class NotificationsController {
   @UseGuards(PoliciesGuard)
   @CheckPolicies((ability) => ability.can(Action.Read, 'notifications'))
   @MessagePattern({ cmd: 'findAll_notification' })
-  findAll() {
-    return this.notificationsService.findAll();
+  findAll(@Payload() dto: ListeDto) {
+    return this.notificationsService.findAll(dto);
   }
 
   @UseGuards(PoliciesGuard)

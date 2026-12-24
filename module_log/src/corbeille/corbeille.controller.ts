@@ -8,6 +8,7 @@ import { CheckPolicies } from 'src/casl/decorators/policies.decorator';
 import { Action } from 'src/casl/entities/permission.entity';
 import { CleApiGuard } from 'src/utils/cle-api';
 import { validationRpc } from 'src/utils/validation.pipe';
+import { ListeDto } from 'src/utils/liste';
 
 /** Seule la gateway y range des éléments, au moment d'une suppression. */
 @Controller()
@@ -21,11 +22,17 @@ export class CorbeilleController {
     return this.corbeilleService.create(dto);
   }
 
+  @UseGuards(CleApiGuard)
+  @MessagePattern({ cmd: 'interne_retirer_corbeille' })
+  retirer(@Payload() id: number) {
+    return this.corbeilleService.remove(id);
+  }
+
   @UseGuards(PoliciesGuard)
   @CheckPolicies((ability) => ability.can(Action.Read, 'corbeille'))
   @MessagePattern({ cmd: 'findAll_corbeille' })
-  findAll() {
-    return this.corbeilleService.findAll();
+  findAll(@Payload() dto: ListeDto) {
+    return this.corbeilleService.findAll(dto);
   }
 
   @UseGuards(PoliciesGuard)

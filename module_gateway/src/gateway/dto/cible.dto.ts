@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsString, Matches } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
 
 /** Service et module visés par une requête, passés dans l'adresse. */
 export class CibleDto {
@@ -9,6 +10,14 @@ export class CibleDto {
   // Pas de « _ » : impossible de viser une commande interne
   @Matches(/^[a-zA-Z]+$/, { message: 'module invalide' })
   module: string;
+}
+
+export class ListeCibleDto extends CibleDto {
+  /** Pour les longues listes : donne les lignes plus anciennes que ce numéro */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  avant?: number;
 }
 
 export class AppelInterneDto {

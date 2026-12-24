@@ -10,6 +10,7 @@ import { Action } from 'src/casl/entities/permission.entity';
 import { validationRpc } from 'src/utils/validation.pipe';
 import { CleApiGuard } from 'src/utils/cle-api';
 import { AppliquerCommandeDto } from './dto/appliquer-commande.dto';
+import { ListeDto } from 'src/utils/liste';
 
 @Controller()
 @UsePipes(validationRpc())
@@ -46,8 +47,8 @@ export class MouvementsStockController {
   @UseGuards(PoliciesGuard)
   @CheckPolicies((ability) => ability.can(Action.Read, 'mouvementsstock'))
   @MessagePattern({ cmd: 'findAll_mouvementsStock' })
-  findAll() {
-    return this.mouvementsStockService.findAll();
+  findAll(@Payload() dto: ListeDto) {
+    return this.mouvementsStockService.findAll(dto);
   }
 
   @UseGuards(PoliciesGuard)

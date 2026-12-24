@@ -1,4 +1,4 @@
-import { HttpException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, HttpException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import { ServiceDiscoveryService } from 'src/discovery/discovery.service';
@@ -6,6 +6,23 @@ import { JournalServicesService } from 'src/journal_services/journal_services.se
 import { SessionUtilisateur } from 'src/utils/utilisateur';
 
 const DELAI_MAX = 10000;
+
+/**
+ * Service de chaque type d'élément qu'une copie suffit à recréer.
+ * Absents : utilisateurs (mot de passe non copié) et rôles (utilisateurs à rattacher).
+ */
+const SERVICE_RESTAURABLE = new Map(Object.entries({
+  produit: 'ServiceStock',
+  categorie: 'ServiceStock',
+  entrepot: 'ServiceStock',
+  rayon: 'ServiceStock',
+  rangement: 'ServiceStock',
+  mouvementsStock: 'ServiceStock',
+  client: 'ServiceCommande',
+  fournisseur: 'ServiceCommande',
+  commande: 'ServiceCommande',
+  notification: 'ServiceNotif',
+}));
 
 @Injectable()
 export class GatewayService {
@@ -46,6 +63,23 @@ export class GatewayService {
       typeElement: module,
       contenu: JSON.stringify(element),
     }).catch((error) => this.logger.warn(`Copie non gardée dans la corbeille : ${error.message}`));
+  }
+
+  /**
+   * Recrée un élément supprimé, avec un nouveau numéro. L'utilisateur doit avoir le droit de créer
+   * ce type d'élément : la copie passe par la même validation qu'une création normale.
+   */
+  async restaurer(session: SessionUtilisateur, id: number) {
+    const copie = await this.envoyerPour(session, 'logService', 'findOne_corbeille', id);
+    const module: string = copie.typeElement;
+    const service = SERVICE_RESTAURABLE.get(module);
+    if (!service) {
+      throw new BadRequestException('Cet élément doit être recréé à la main');
+    }
+    const contenu = JSON.parse(copie.contenu);
+    const resultat = await this.envoyerPour(session, service, `create_${module}`, contenu);
+    await this.envoyerInterne('logService', 'interne_retirer_corbeille', id);
+    return { module, resultat };
   }
 
   async envoyer(nomService: string, commande: string, message: any): Promise<any> {

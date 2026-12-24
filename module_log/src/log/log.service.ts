@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ListeDto, lot } from 'src/utils/liste';
 import { CreateLogDto } from './dto/create-log.dto';
 import { Logs } from './entities/log.entity';
 
@@ -15,8 +16,8 @@ export class LogService {
     return this.repository.save(this.repository.create(dto));
   }
 
-  findAll() {
-    return this.repository.find({ order: { id: 'DESC' }, take: 1000 });
+  findAll(dto: ListeDto) {
+    return this.repository.find(lot(dto));
   }
 
   async findOne(id: number) {

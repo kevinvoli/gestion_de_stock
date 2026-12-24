@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
+import { ListeDto, lot } from 'src/utils/liste';
 import { appelerService } from 'src/utils/appel-service';
 import { CreateCommandeDto } from './dto/create-commande.dto';
 import { UpdateCommandeDto } from './dto/update-commande.dto';
@@ -28,15 +29,15 @@ export class CommandesService {
     return this.findOne(id);
   }
 
-  findAll() {
+  findAll(dto: ListeDto) {
     return this.repository.find({
+      ...lot(dto),
       relations: { client: true, fournisseur: true, details: true },
-      order: { id: 'DESC' },
     });
   }
 
-  findAllDetails() {
-    return this.detailsRepository.find({ order: { commandeId: 'DESC', id: 'ASC' } });
+  findAllDetails(dto: ListeDto) {
+    return this.detailsRepository.find(lot(dto));
   }
 
   async findOne(id: number) {

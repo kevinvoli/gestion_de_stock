@@ -7,6 +7,7 @@ import { PoliciesGuard } from 'src/casl/guards/policies.guard';
 import { CheckPolicies } from 'src/casl/decorators/policies.decorator';
 import { Action } from 'src/casl/entities/permission.entity';
 import { validationRpc } from 'src/utils/validation.pipe';
+import { ListeDto } from 'src/utils/liste';
 
 @Controller()
 @UsePipes(validationRpc())
@@ -25,8 +26,8 @@ export class CommandesController {
 
   @CheckPolicies((ability) => ability.can(Action.Read, 'commandes'))
   @MessagePattern({ cmd: 'findAll_commande' })
-  findAll() {
-    return this.commandesService.findAll();
+  findAll(@Payload() dto: ListeDto) {
+    return this.commandesService.findAll(dto);
   }
 
   @CheckPolicies((ability) => ability.can(Action.Read, 'commandes'))

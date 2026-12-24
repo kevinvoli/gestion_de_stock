@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { Session, SessionGuard, SessionUtilisateur } from 'src/utils/utilisateur';
-import { CibleDto } from './dto/cible.dto';
+import { CibleDto, ListeCibleDto } from './dto/cible.dto';
 import { GatewayService } from './gateway.service';
 
 @Controller('gateway')
@@ -24,8 +24,8 @@ export class GatewayController {
 
   @UseGuards(SessionGuard)
   @Get()
-  findAll(@Query() cible: CibleDto, @Session() session: SessionUtilisateur) {
-    return this.gatewayService.envoyerPour(session, cible.service, `findAll_${cible.module}`, {});
+  findAll(@Query() { avant, ...cible }: ListeCibleDto, @Session() session: SessionUtilisateur) {
+    return this.gatewayService.envoyerPour(session, cible.service, `findAll_${cible.module}`, { avant });
   }
 
   @UseGuards(SessionGuard)
@@ -45,6 +45,14 @@ export class GatewayController {
       session, cible.service, `create_${cible.module}`, body,
     );
     this.gatewayService.tracer(session, 'création', cible.module, resultat?.id);
+    return resultat;
+  }
+
+  @UseGuards(SessionGuard)
+  @Post('corbeille/:id/restaurer')
+  async restaurer(@Param('id', ParseIntPipe) id: number, @Session() session: SessionUtilisateur) {
+    const { module, resultat } = await this.gatewayService.restaurer(session, id);
+    this.gatewayService.tracer(session, 'restauration', module, resultat?.id);
     return resultat;
   }
 

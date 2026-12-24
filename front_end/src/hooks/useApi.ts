@@ -1,9 +1,9 @@
 "use client";
 
 import { signOut, useSession } from "next-auth/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { appelerApi, ErreurApi } from "@/lib/api";
-import { cheminApi, ECRANS } from "@/lib/ecrans";
+import { cheminApi, ECRANS, type Ligne, TAILLE_LOT } from "@/lib/ecrans";
 
 type Options = Omit<NonNullable<Parameters<typeof appelerApi>[1]>, "jeton">;
 
@@ -55,5 +55,30 @@ export function useDonnees<T>(chemin: string | null) {
   return { donnees, erreur, recharger, chargement: !!chemin && donnees === null && erreur === null };
 }
 
-/** Charge toutes les lignes d'un écran. */
-export const useLignes = <T,>(cle: string | null) => useDonnees<T[]>(cle && cheminApi(ECRANS[cle]));
+/** Charge les lignes d'un écran. S'il va par lots, `chargerPlus` ajoute les plus anciennes. */
+export function useLignes<T extends Ligne>(cle: string) {
+  const ecran = ECRANS[cle];
+  const appeler = useApi();
+  const { donnees: debut, erreur, recharger: rechargerDebut } = useDonnees<T[]>(cheminApi(ecran));
+  const [suite, setSuite] = useState<T[]>([]);
+
+  const donnees = useMemo(() => debut && [...debut, ...suite], [debut, suite]);
+  // Un lot plein laisse penser qu'il reste des lignes ; au pire, le suivant est vide
+  const [dernierLot, setDernierLot] = useState<number | null>(null);
+  const incomplet = !!ecran.parLots && (dernierLot ?? debut?.length ?? 0) === TAILLE_LOT;
+
+  const recharger = useCallback(async () => {
+    await rechargerDebut();
+    setSuite([]);
+    setDernierLot(null);
+  }, [rechargerDebut]);
+
+  async function chargerPlus() {
+    if (!appeler || !donnees?.length) return;
+    const lot = await appeler<T[]>(`${cheminApi(ecran)}&avant=${donnees[donnees.length - 1].id}`);
+    setSuite((s) => [...s, ...lot]);
+    setDernierLot(lot.length);
+  }
+
+  return { donnees, erreur, recharger, incomplet, chargerPlus };
+}

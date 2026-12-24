@@ -15,7 +15,7 @@ Application web de gestion de stock en microservices : un frontend d'administrat
 - Alerte quand un produit atteint son seuil
 - Utilisateurs, rôles et permissions par ressource (lire, ajouter, modifier, supprimer)
 - Journal des actions et des appels entre services
-- Corbeille : une copie de chaque élément supprimé, à consulter (pas de restauration automatique)
+- Corbeille : une copie de chaque élément supprimé, avec restauration (sauf comptes, rôles, permissions et ressources)
 
 ## Les modules
 
@@ -103,6 +103,8 @@ npm run migration:generate -- src/migrations/NomDuChangement
 Avec XAMPP ou MariaDB, ajoutez d'abord `DB_TYPE=mariadb` dans le `.env` du module, sinon TypeORM génère des changements inutiles.
 
 **Sauvegardez toujours une base qui contient de vraies données avant une mise à jour.** Pour une base créée avant le 24 décembre 2026 et jamais ouverte avec la nouvelle version, démarrez une seule fois avec `DB_SYNC=true`, puis retirez ce réglage.
+
+Les choix techniques et la façon dont ils ont été éprouvés sont dans [DECISIONS.md](DECISIONS.md).
 
 ## Ajouter un écran
 

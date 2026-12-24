@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
+import { ListeDto, lot } from 'src/utils/liste';
 import { Produits } from 'src/produit/entities/produit.entity';
 import { Rangements } from 'src/rangements/entities/rangement.entity';
 import { appelerService } from 'src/utils/appel-service';
@@ -94,11 +95,8 @@ export class MouvementsStockService {
     }));
   }
 
-  findAll() {
-    return this.repository.find({
-      relations: { produit: true, rangement: { rayon: true } },
-      order: { id: 'DESC' },
-    });
+  findAll(dto: ListeDto) {
+    return this.repository.find({ ...lot(dto), relations: { produit: true, rangement: { rayon: true } } });
   }
 
   async findOne(id: number) {

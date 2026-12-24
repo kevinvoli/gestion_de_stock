@@ -35,8 +35,9 @@ export type ActionLigne<T> = {
   icone: string;
   couleur: string;
   visible: (ligne: T) => boolean;
-  /** Modification envoyée à l'API */
-  modification: Record<string, unknown>;
+  /** Modification envoyée à l'API, ou adresse d'une action sans contenu */
+  modification?: Record<string, unknown>;
+  adresse?: (ligne: T) => string;
   confirmation?: string;
 };
 
@@ -54,6 +55,8 @@ export type Ecran<T = Ligne> = {
   actions?: ActionLigne<T>[];
   /** Quand le formulaire crée autre chose que les lignes affichées */
   creation?: { module: string; bouton: string };
+  /** Liste qui grandit sans cesse : l'API donne les lignes par lots, les plus récentes d'abord */
+  parLots?: boolean;
   /** L'API ne sait pas lire une ligne seule */
   sansFiche?: boolean;
 };
@@ -86,6 +89,11 @@ const tiers = (titre: string, module: string) =>
       { nom: "contact", libelle: "Contact", max: 50, facultatif: true },
     ],
   });
+
+// Les utilisateurs, rôles, permissions et ressources se recréent à la main
+const RESTAURABLES = [
+  "produit", "categorie", "entrepot", "rayon", "rangement", "mouvementsStock", "client", "fournisseur", "commande", "notification",
+];
 
 /** Champs simples d'un élément supprimé, gardé en JSON. */
 function resumeCopie(contenu: string | null) {
@@ -152,6 +160,7 @@ export const ECRANS: Record<string, Ecran> = {
     titre: "Mouvements de stock",
     service: "ServiceStock",
     module: "mouvementsStock",
+    parLots: true,
     nomLigne: (l) => `${l.typeMouvement} de ${l.quantite} « ${l.produit?.nom ?? `produit n° ${l.produitId}`} »`,
     colonnes: [
       { titre: "Date", valeur: (l) => formaterDate(l.date) },
@@ -243,6 +252,7 @@ export const ECRANS: Record<string, Ecran> = {
     titre: "Commandes",
     service: "ServiceCommande",
     module: "commande",
+    parLots: true,
     nomLigne: (l) => `commande n° ${l.id}`,
     colonnes: [
       { titre: "Date", valeur: (l) => formaterDate(l.date) },
@@ -278,6 +288,7 @@ export const ECRANS: Record<string, Ecran> = {
     titre: "Détails des commandes",
     service: "ServiceCommande",
     module: "detailCommande",
+    parLots: true,
     sansFiche: true,
     nomLigne: (l) => `ligne n° ${l.id}`,
     colonnes: [
@@ -295,6 +306,7 @@ export const ECRANS: Record<string, Ecran> = {
     titre: "Notifications",
     service: "ServiceNotif",
     module: "notification",
+    parLots: true,
     nomLigne: (l) => `notification n° ${l.id}`,
     colonnes: [
       { titre: "Date", valeur: (l) => formaterDate(l.dateEnvoi) },
@@ -393,6 +405,7 @@ export const ECRANS: Record<string, Ecran> = {
     titre: "Actions des utilisateurs",
     service: "logService",
     module: "log",
+    parLots: true,
     nomLigne: (l) => `action n° ${l.id}`,
     colonnes: [
       { titre: "Date", valeur: (l) => formaterDate(l.dateAction) },
@@ -405,14 +418,28 @@ export const ECRANS: Record<string, Ecran> = {
     titre: "Corbeille",
     service: "logService",
     module: "corbeille",
+    parLots: true,
     nomLigne: (l) => `élément n° ${l.id}`,
     colonnes: [
       { titre: "Date de suppression", valeur: (l) => formaterDate(l.dateSuppression) },
       { titre: "Type", valeur: (l) => l.typeElement },
       { titre: "Contenu", valeur: (l) => resumeCopie(l.contenu) },
     ],
+    actions: [
+      {
+        titre: "Restaurer",
+        icone: "undo",
+        couleur: "success",
+        visible: (l) => RESTAURABLES.includes(l.typeElement ?? ""),
+        adresse: (l) => `gateway/corbeille/${l.id}/restaurer`,
+        confirmation: "L'élément est recréé avec un nouveau numéro. Une commande revient « en attente ».",
+      },
+    ],
   }),
 };
+
+/** Nombre de lignes que l'API donne au plus pour un écran `parLots`. */
+export const TAILLE_LOT = 1000;
 
 export const MENU = [
   {

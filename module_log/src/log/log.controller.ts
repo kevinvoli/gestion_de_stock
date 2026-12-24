@@ -7,6 +7,7 @@ import { CleApiGuard } from 'src/utils/cle-api';
 import { validationRpc } from 'src/utils/validation.pipe';
 import { CreateLogDto } from './dto/create-log.dto';
 import { LogService } from './log.service';
+import { ListeDto } from 'src/utils/liste';
 
 /** Le journal ne se modifie pas et ne se supprime pas : seule la gateway y écrit. */
 @Controller()
@@ -23,8 +24,8 @@ export class LogController {
   @UseGuards(PoliciesGuard)
   @CheckPolicies((ability) => ability.can(Action.Read, 'logs'))
   @MessagePattern({ cmd: 'findAll_log' })
-  findAll() {
-    return this.logService.findAll();
+  findAll(@Payload() dto: ListeDto) {
+    return this.logService.findAll(dto);
   }
 
   @UseGuards(PoliciesGuard)
