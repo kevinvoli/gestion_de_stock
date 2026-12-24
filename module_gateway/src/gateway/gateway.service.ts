@@ -1,14 +1,10 @@
-import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, Next, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Services } from '../discovery/entities/service.entity';
+import { BadRequestException,  Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { ServiceDiscoveryService } from 'src/discovery/discovery.service';
 import { JournalServicesService } from 'src/journal_services/journal_services.service';
 import { CreatedataDto } from './dto/create-gateway.dto';
-import { permission } from 'process';
-import { error } from 'console';
+
 
 @Injectable()
 export class GatewayService {
@@ -70,6 +66,8 @@ export class GatewayService {
     if (error instanceof BadRequestException || error instanceof NotFoundException) {
       throw error;
     }
+
+    
 
     // ✅ Gestion des erreurs de validation retournées par un microservice
     if (Array.isArray(error) && error[0]?.constraints) {

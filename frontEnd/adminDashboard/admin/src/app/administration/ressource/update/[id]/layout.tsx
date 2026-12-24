@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import SessionProviderWrapper from "@/components/SessionProviderWrapper";
+import SessionProviderWrapper from "components/SessionProviderWrapper";
 
 
 

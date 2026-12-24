@@ -1,12 +1,13 @@
 "use client";
-import Datatable from "@/components/tables/dataTable";
+import Datatable from "components/tables/dataTable";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { useFetchData } from "@/hooks/useFetchData";
-import BreadCrumb from "@/components/UI/Breadcrumb";
-import Box from "@/components/UI/Box";
-import { Produit } from "@/types/model/entity";
-import { RequestData } from "@/types/api/endpoint";
+// import { useFetchData } from "/hooks/useFetchData";
+import BreadCrumb from "components/UI/Breadcrumb";
+import Box from "components/UI/Box";
+import { Produit } from "types/model/entity";
+import { RequestData } from "types/api/endpoint";
+import { useFetchData } from "hooks/useFetchData";
 
 
 const pageInfo=[

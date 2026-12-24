@@ -62,8 +62,8 @@ export class RoleController {
       (ability) => ability.can(Action.Delete, 'roles'),
     )
     @MessagePattern({cmd:'remove_roles'})
-    remove(@Payload() id: number) {
-      return this.roleService.remove(id);
+    async remove(@Payload() id: number) {
+      return await this.roleService.remove(id);
     }
 
 

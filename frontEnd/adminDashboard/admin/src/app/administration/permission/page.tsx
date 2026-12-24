@@ -1,10 +1,10 @@
 "use client";
-import Datatable from "@/components/tables/dataTable";
-import Box from "@/components/UI/Box";
-import BreadCrumb from "@/components/UI/Breadcrumb";
-import { useFetchData } from "@/hooks/useFetchData";
-import { RequestData } from "@/types/api/endpoint";
-import { Categories } from "@/types/model/entity";
+import Datatable from "components/tables/dataTable";
+import Box from "components/UI/Box";
+import BreadCrumb from "components/UI/Breadcrumb";
+import { useFetchData } from "hooks/useFetchData";
+import { RequestData } from "types/api/endpoint";
+import { Categories } from "types/model/entity";
 
 
 const pageInfo=[
