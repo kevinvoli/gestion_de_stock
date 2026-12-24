@@ -1,5 +1,5 @@
 
-import SessionProviderWrapper from "@/components/SessionProviderWrapper";
+import SessionProviderWrapper from "components/SessionProviderWrapper";
 
 
 

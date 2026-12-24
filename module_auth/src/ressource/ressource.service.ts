@@ -122,20 +122,20 @@ export class RessourceService {
   //   }
   // }
 
-  // async addPermissionSuperAdmin(){
-  //   try {
-  //     const role :Roles = await this.rolesRepository.findOne({ where: { id: 2 	 }, relations: ['permissions'] });
-  //   if (!role) throw new NotFoundException('Rôle introuvable');
-  //     console.log("les role superadmin:",role);
+  async addPermissionSuperAdmin(){
+    try {
+      const role :Roles = await this.rolesRepository.findOne({ where: { id: 2 	 }, relations: ['permissions'] });
+    if (!role) throw new NotFoundException('Rôle introuvable');
+      console.log("les role superadmin:",role);
       
-  //   const allpermissions: Permissions[] = await this.permissionRepository.find();
-  //   allpermissions.forEach((permissionss)=>{
-  //     role.permissions.push(permissionss) ;
-  //   })
-  //   console.log("les role superadmin:",role);
-  //   return await this.rolesRepository.save(role);
-  //   } catch (error) {
+    const allpermissions: Permissions[] = await this.permissionRepository.find();
+    allpermissions.forEach((permissionss)=>{
+      role.permissions.push(permissionss) ;
+    })
+    console.log("les role superadmin:",role);
+    return await this.rolesRepository.save(role);
+    } catch (error) {
       
-  //   }
-  // }
+    }
+  }
 }

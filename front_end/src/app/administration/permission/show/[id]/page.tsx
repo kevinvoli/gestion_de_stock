@@ -1,6 +1,6 @@
 "use client";
 
-import { RequestData } from "@/types/api/endpoint";
+import { RequestData } from "types/api/endpoint";
 import { useNavigation, useResource, useShow } from "@refinedev/core";
 
 

@@ -10,7 +10,8 @@ export const RequestData = class{
       POST: (()=>`gateway/create?service=${this.service}&module=${this.module}`),
       PAtCH: ((id:string)=>`gateway/${id}?service=${this.service}&module=${this.module}`),
       DELETE: ((id:string)=>`gateway/${id}?service=${this.service}&module=${this.module}`),
-      GETONE: ((id:string)=>`gateway/${id}?service=${this.service}&module=${this.module}`)
+      GETONE: ((id:string)=>`gateway/${id}?service=${this.service}&module=${this.module}`),
+
     }
   
 }

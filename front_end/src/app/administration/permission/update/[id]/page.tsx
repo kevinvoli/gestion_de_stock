@@ -3,9 +3,9 @@ import { useSession } from "next-auth/react";
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react";
 
-import { getOne, useAddData, useFetchData } from "@/hooks/useFetchData";
-import { Categories } from "@/types/model/entity";
-import { RequestData } from "@/types/api/endpoint";
+import { getOne, useAddData, useFetchData } from "hooks/useFetchData";
+import { Categories } from "types/model/entity";
+import { RequestData } from "types/api/endpoint";
 
 
 const permissionRequest = new RequestData("authService","permission")

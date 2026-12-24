@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAddData, useFetchData } from "@/hooks/useFetchData";
+import { useAddData, useFetchData } from "hooks/useFetchData";
 import { useSession } from "next-auth/react";
-import BreadCrumb from "@/components/UI/Breadcrumb";
-import { Categories } from "@/types/model/entity";
-import { RequestData } from "@/types/api/endpoint";
+import BreadCrumb from "components/UI/Breadcrumb";
+import { Categories } from "types/model/entity";
+import { RequestData } from "types/api/endpoint";
 import { link } from "fs";
 
 
