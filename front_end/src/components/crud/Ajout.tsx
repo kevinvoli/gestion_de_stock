@@ -4,9 +4,9 @@ import Formulaire from "./Formulaire";
 import FormulaireCommande from "./FormulaireCommande";
 
 export default function Ajout({ cle }: { cle: string }) {
-  const { titre } = ECRANS[cle];
+  const { titre, creation } = ECRANS[cle];
   return (
-    <Page titre={titre} sousTitre="Ajouter" parent={{ titre, href: `/${cle}` }}>
+    <Page titre={titre} sousTitre={creation?.bouton ?? "Ajouter"} parent={{ titre, href: `/${cle}` }}>
       {cle === "commandes/commandes" ? <FormulaireCommande /> : <Formulaire cle={cle} />}
     </Page>
   );

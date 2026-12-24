@@ -1,4 +1,7 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3003";
+const API_PUBLIQUE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3003";
+
+// Dans Docker, le serveur Next.js ne joint pas la gateway à la même adresse que le navigateur.
+const API_URL = typeof window === "undefined" ? (process.env.API_URL_INTERNE ?? API_PUBLIQUE) : API_PUBLIQUE;
 
 export class ErreurApi extends Error {
   constructor(

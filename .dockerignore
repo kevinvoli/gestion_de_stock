@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.next
+**/.env*
+**/.git
+.git
+frontEnd
+_sauvegarde_travail_local
+front_end/modeles-adminlte

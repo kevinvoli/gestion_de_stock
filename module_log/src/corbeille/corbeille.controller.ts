@@ -6,35 +6,36 @@ import { UpdateCorbeilleDto } from './dto/update-corbeille.dto';
 import { PoliciesGuard } from 'src/casl/guards/policies.guard';
 import { CheckPolicies } from 'src/casl/decorators/policies.decorator';
 import { Action } from 'src/casl/entities/permission.entity';
+import { CleApiGuard } from 'src/utils/cle-api';
 import { validationRpc } from 'src/utils/validation.pipe';
 
+/** Seule la gateway y range des éléments, au moment d'une suppression. */
 @Controller()
 @UsePipes(validationRpc())
-@UseGuards(PoliciesGuard)
 export class CorbeilleController {
   constructor(private readonly corbeilleService: CorbeilleService) {}
 
-  @CheckPolicies(
-    (ability) => ability.can(Action.Read, 'corbeille'),
-    (ability) => ability.can(Action.Create, 'corbeille'),
-  )
-  @MessagePattern({ cmd: 'create_corbeille' })
+  @UseGuards(CleApiGuard)
+  @MessagePattern({ cmd: 'interne_creer_corbeille' })
   create(@Payload() dto: CreateCorbeilleDto) {
     return this.corbeilleService.create(dto);
   }
 
+  @UseGuards(PoliciesGuard)
   @CheckPolicies((ability) => ability.can(Action.Read, 'corbeille'))
   @MessagePattern({ cmd: 'findAll_corbeille' })
   findAll() {
     return this.corbeilleService.findAll();
   }
 
+  @UseGuards(PoliciesGuard)
   @CheckPolicies((ability) => ability.can(Action.Read, 'corbeille'))
   @MessagePattern({ cmd: 'findOne_corbeille' })
   findOne(@Payload() id: number) {
     return this.corbeilleService.findOne(id);
   }
 
+  @UseGuards(PoliciesGuard)
   @CheckPolicies(
     (ability) => ability.can(Action.Read, 'corbeille'),
     (ability) => ability.can(Action.Update, 'corbeille'),
@@ -44,6 +45,7 @@ export class CorbeilleController {
     return this.corbeilleService.update(dto.id, dto);
   }
 
+  @UseGuards(PoliciesGuard)
   @CheckPolicies(
     (ability) => ability.can(Action.Read, 'corbeille'),
     (ability) => ability.can(Action.Delete, 'corbeille'),

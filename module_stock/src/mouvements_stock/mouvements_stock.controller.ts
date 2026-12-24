@@ -2,6 +2,7 @@ import { Controller, UseGuards, UsePipes } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MouvementsStockService } from './mouvements_stock.service';
 import { CreateMouvementsStockDto } from './dto/create-mouvements_stock.dto';
+import { CreateTransfertDto } from './dto/create-transfert.dto';
 import { UpdateMouvementsStockDto } from './dto/update-mouvements_stock.dto';
 import { PoliciesGuard } from 'src/casl/guards/policies.guard';
 import { CheckPolicies } from 'src/casl/decorators/policies.decorator';
@@ -23,6 +24,23 @@ export class MouvementsStockController {
   @MessagePattern({ cmd: 'create_mouvementsStock' })
   create(@Payload() dto: CreateMouvementsStockDto) {
     return this.mouvementsStockService.create(dto);
+  }
+
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(
+    (ability) => ability.can(Action.Read, 'mouvementsstock'),
+    (ability) => ability.can(Action.Create, 'mouvementsstock'),
+  )
+  @MessagePattern({ cmd: 'create_transfert' })
+  transferer(@Payload() dto: CreateTransfertDto) {
+    return this.mouvementsStockService.transferer(dto);
+  }
+
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies((ability) => ability.can(Action.Read, 'mouvementsstock'))
+  @MessagePattern({ cmd: 'findAll_stockRangement' })
+  stockParRangement() {
+    return this.mouvementsStockService.stockParRangement();
   }
 
   @UseGuards(PoliciesGuard)

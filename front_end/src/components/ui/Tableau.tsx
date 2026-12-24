@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { messageErreur } from "@/hooks/useApi";
+import { exporterCsv, exporterPdf } from "@/lib/export";
 
 const PAR_PAGE = 20;
 
@@ -9,20 +11,34 @@ type Props<T> = {
   colonnes: string[];
   lignes: T[] | null;
   erreur: string | null;
-  /** Texte dans lequel la recherche regarde */
-  texte: (ligne: T) => string;
+  /** Texte de chaque colonne, pour la recherche et les exports */
+  cellules: (ligne: T) => string[];
+  /** Titre et nom des fichiers exportés */
+  nomExport: string;
   /** Une balise <tr> par ligne */
   children: (ligne: T) => React.ReactNode;
   boutons?: React.ReactNode;
 };
 
-/** Tableau avec recherche et pagination. */
-export default function Tableau<T>({ titre = "Liste", colonnes, lignes, erreur, texte, children, boutons }: Props<T>) {
+/** Tableau avec recherche, pagination et export des lignes trouvées. */
+export default function Tableau<T>({ titre = "Liste", colonnes, lignes, erreur, cellules, nomExport, children, boutons }: Props<T>) {
   const [recherche, setRecherche] = useState("");
+  const [erreurExport, setErreurExport] = useState<string | null>(null);
   const [pageVoulue, setPage] = useState(0);
 
   const mots = recherche.trim().toLowerCase();
-  const trouvees = (lignes ?? []).filter((ligne) => !mots || texte(ligne).toLowerCase().includes(mots));
+  const trouvees = (lignes ?? []).filter((ligne) => !mots || cellules(ligne).join(" ").toLowerCase().includes(mots));
+
+  async function exporter(fonction: typeof exporterCsv | typeof exporterPdf) {
+    const donnees = trouvees.map(cellules);
+    try {
+      await fonction(nomExport, colonnes.slice(0, donnees[0].length), donnees);
+      setErreurExport(null);
+    } catch (e) {
+      setErreurExport(messageErreur(e));
+    }
+  }
+
   const pages = Math.max(1, Math.ceil(trouvees.length / PAR_PAGE));
   const page = Math.min(pageVoulue, pages - 1);
 
@@ -46,9 +62,16 @@ export default function Tableau<T>({ titre = "Liste", colonnes, lignes, erreur, 
               setPage(0);
             }}
           />
+          <button type="button" className="btn btn-default btn-sm" disabled={!trouvees.length} onClick={() => exporter(exporterCsv)}>
+            CSV
+          </button>
+          <button type="button" className="btn btn-default btn-sm" disabled={!trouvees.length} onClick={() => exporter(exporterPdf)}>
+            PDF
+          </button>
           {boutons}
         </div>
       </div>
+      {erreurExport && <p className="text-red box-body">Export impossible : {erreurExport}</p>}
       <div className="box-body table-responsive no-padding">
         <table className="table table-hover">
           <thead>

@@ -43,6 +43,35 @@ jobs:
       - name: Tests à travers la gateway
         run: bash tests/demarrer.sh
 
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: node scripts/init-env.mjs
+      - run: docker compose build
+      - run: docker compose up -d
+      - name: Se connecter à travers le frontend
+        run: |
+          email=$(sed -n 's/^ADMIN_EMAIL=//p' module_auth/.env)
+          mdp=$(sed -n 's/^ADMIN_PASSWORD=//p' module_auth/.env)
+          connecter() {
+            rm -f cookies
+            jeton=$(curl -sf -c cookies localhost:3000/api/auth/csrf | jq -r .csrfToken) || return 1
+            curl -sf -o /dev/null -b cookies -c cookies localhost:3000/api/auth/callback/credentials \
+              --data-urlencode "csrfToken=$jeton" --data-urlencode "email=$email" --data-urlencode "password=$mdp" || return 1
+            curl -sf -b cookies localhost:3000/api/auth/session | jq -e .accessToken >/dev/null
+          }
+          for essai in $(seq 40); do connecter && exit 0; sleep 3; done
+          echo "connexion impossible"; exit 1
+      - name: Lire les produits à travers la gateway
+        run: |
+          jeton=$(curl -sf -b cookies localhost:3000/api/auth/session | jq -r .accessToken)
+          curl -sf --retry 10 --retry-all-errors --retry-delay 3 -H "Authorization: Bearer $jeton" \
+            "localhost:3003/gateway?service=ServiceStock&module=produit"
+      - if: failure()
+        run: docker compose logs --tail 40
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10

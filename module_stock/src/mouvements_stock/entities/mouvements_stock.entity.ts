@@ -52,6 +52,10 @@ export class MouvementsStock {
   @Column("int", { name: "commande_id", nullable: true })
   commandeId: number | null;
 
+  /** Commun à la sortie et à l'entrée d'un même transfert entre rangements. */
+  @Column("varchar", { name: "transfert_id", length: 36, nullable: true })
+  transfertId: string | null;
+
   @ManyToOne(() => Produits, (produits) => produits.mouvementsStocks, {
     onDelete: "RESTRICT",
     onUpdate: "RESTRICT",

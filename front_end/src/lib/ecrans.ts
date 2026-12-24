@@ -22,6 +22,8 @@ export type Champ = {
   /** Liste des lignes d'un autre écran ; la valeur envoyée est l'identifiant */
   relation?: string;
   facultatif?: boolean;
+  /** Texte du choix vide, « Aucun » par défaut */
+  vide?: string;
   min?: number;
   max?: number;
   creationSeulement?: boolean;
@@ -50,6 +52,8 @@ export type Ecran<T = Ligne> = {
   modifiable?: (ligne: T) => boolean;
   supprimable?: (ligne: T) => boolean;
   actions?: ActionLigne<T>[];
+  /** Quand le formulaire crée autre chose que les lignes affichées */
+  creation?: { module: string; bouton: string };
   /** L'API ne sait pas lire une ligne seule */
   sansFiche?: boolean;
 };
@@ -62,6 +66,8 @@ const DESCRIPTION: Champ = { nom: "description", libelle: "Description", type: "
 const DATE: Champ = { nom: "date", libelle: "Date", type: "date", facultatif: true, aide: "Laissez vide pour maintenant." };
 
 const COULEURS_STATUT = { "en attente": "warning", "validée": "success", "annulée": "default" };
+
+const nomRangement = (r: E.Rangement) => (r.rayon ? `${r.rayon.nom} / ${r.nom}` : r.nom);
 
 const tiers = (titre: string, module: string) =>
   ecran<E.Tiers>({
@@ -80,6 +86,18 @@ const tiers = (titre: string, module: string) =>
       { nom: "contact", libelle: "Contact", max: 50, facultatif: true },
     ],
   });
+
+/** Champs simples d'un élément supprimé, gardé en JSON. */
+function resumeCopie(contenu: string | null) {
+  try {
+    return Object.entries(JSON.parse(contenu ?? "{}"))
+      .filter(([cle, v]) => v !== null && typeof v !== "object" && !["createdAt", "updatedAt"].includes(cle))
+      .map(([cle, v]) => `${cle} : ${v}`)
+      .join(", ");
+  } catch {
+    return contenu;
+  }
+}
 
 /** Tous les écrans de gestion. La clé est l'adresse de la page. */
 export const ECRANS: Record<string, Ecran> = {
@@ -140,8 +158,8 @@ export const ECRANS: Record<string, Ecran> = {
       { titre: "Type", valeur: (l) => l.typeMouvement, couleur: (l) => (l.typeMouvement === "entrée" ? "success" : "warning") },
       { titre: "Produit", valeur: (l) => l.produit?.nom },
       { titre: "Quantité", valeur: (l) => formaterNombre(l.quantite) },
-      { titre: "Rangement", valeur: (l) => l.rangement?.nom },
-      { titre: "Origine", valeur: (l) => (l.commandeId ? `Commande n° ${l.commandeId}` : "Saisie") },
+      { titre: "Rangement", valeur: (l) => l.rangement && nomRangement(l.rangement) },
+      { titre: "Origine", valeur: (l) => (l.commandeId ? `Commande n° ${l.commandeId}` : l.transfertId ? "Transfert" : "Saisie") },
     ],
     champs: [
       {
@@ -154,12 +172,38 @@ export const ECRANS: Record<string, Ecran> = {
       },
       { nom: "produitId", libelle: "Produit", relation: "Stock/Produits" },
       { nom: "quantite", libelle: "Quantité", type: "nombre", min: 1 },
-      { nom: "rangementId", libelle: "Rangement", relation: "Stock/rangements", facultatif: true },
+      { nom: "rangementId", libelle: "Rangement", relation: "Stock/rangements", facultatif: true, vide: "Non rangé" },
       DATE,
     ],
-    // Un mouvement né d'une commande ne se change pas à la main
-    modifiable: (l) => !l.commandeId,
-    supprimable: (l) => !l.commandeId,
+    // Un mouvement né d'une commande ou d'un transfert ne se change pas à la main
+    modifiable: (l) => !l.commandeId && !l.transfertId,
+    supprimable: (l) => !l.commandeId && !l.transfertId,
+  }),
+  "Stock/stock_par_rangement": ecran<E.StockRangement>({
+    titre: "Stock par rangement",
+    service: "ServiceStock",
+    module: "stockRangement",
+    nomLigne: (l) => l.produit?.nom ?? "",
+    colonnes: [
+      { titre: "Produit", valeur: (l) => l.produit?.nom },
+      { titre: "Entrepôt", valeur: (l) => l.rangement?.rayon?.entrepot?.nom },
+      {
+        titre: "Rangement",
+        valeur: (l) => (l.rangement ? nomRangement(l.rangement) : "Non rangé"),
+        couleur: (l) => (l.rangement ? undefined : "default"),
+      },
+      { titre: "Quantité", valeur: (l) => formaterNombre(l.quantite) },
+    ],
+    creation: { module: "transfert", bouton: "Transférer" },
+    champs: [
+      { nom: "produitId", libelle: "Produit", relation: "Stock/Produits" },
+      { nom: "deRangementId", libelle: "Depuis", relation: "Stock/rangements", facultatif: true, vide: "Non rangé" },
+      { nom: "versRangementId", libelle: "Vers", relation: "Stock/rangements", facultatif: true, vide: "Non rangé" },
+      { nom: "quantite", libelle: "Quantité", type: "nombre", min: 1 },
+    ],
+    sansFiche: true,
+    modifiable: () => false,
+    supprimable: () => false,
   }),
   "Stock/entrepots": ecran<E.Entrepot>({
     titre: "Entrepôts",
@@ -187,7 +231,7 @@ export const ECRANS: Record<string, Ecran> = {
     titre: "Rangements",
     service: "ServiceStock",
     module: "rangement",
-    nomLigne: (l) => l.nom,
+    nomLigne: nomRangement,
     colonnes: [
       { titre: "Nom", valeur: (l) => l.nom },
       { titre: "Rayon", valeur: (l) => l.rayon?.nom },
@@ -365,7 +409,7 @@ export const ECRANS: Record<string, Ecran> = {
     colonnes: [
       { titre: "Date de suppression", valeur: (l) => formaterDate(l.dateSuppression) },
       { titre: "Type", valeur: (l) => l.typeElement },
-      { titre: "Contenu", valeur: (l) => l.contenu },
+      { titre: "Contenu", valeur: (l) => resumeCopie(l.contenu) },
     ],
   }),
 };
@@ -374,7 +418,7 @@ export const MENU = [
   {
     titre: "Stock",
     icone: "cubes",
-    ecrans: ["Stock/Produits", "Stock/categories_produits", "Stock/mouvements_stock", "Stock/entrepots", "Stock/rayons", "Stock/rangements"],
+    ecrans: ["Stock/Produits", "Stock/categories_produits", "Stock/mouvements_stock", "Stock/stock_par_rangement", "Stock/entrepots", "Stock/rayons", "Stock/rangements"],
   },
   {
     titre: "Commandes",

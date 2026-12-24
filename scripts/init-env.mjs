@@ -70,3 +70,6 @@ completer(
   },
   'front_end/.env',
 );
+
+// Lu par docker compose, pour la base MySQL de Docker
+completer(lire('.'), { DOCKER_MYSQL_PASSWORD: secret() }, '.env');

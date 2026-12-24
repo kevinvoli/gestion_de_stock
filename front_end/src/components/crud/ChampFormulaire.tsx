@@ -39,7 +39,7 @@ export default function ChampFormulaire({ champ, valeur, onChange, lignes, erreu
       </label>
       {choix ? (
         <select {...commun}>
-          <option value="">{relation && !lignes ? "Chargement…" : facultatif ? "Aucun" : "Choisir"}</option>
+          <option value="">{relation && !lignes ? "Chargement…" : facultatif ? (champ.vide ?? "Aucun") : "Choisir"}</option>
           {choix.map((c) => (
             <option key={c.valeur} value={c.valeur}>
               {c.libelle}

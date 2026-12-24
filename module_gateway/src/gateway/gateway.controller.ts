@@ -71,7 +71,9 @@ export class GatewayController {
     @Param('id', ParseIntPipe) id: number,
     @Session() session: SessionUtilisateur,
   ) {
+    const element = await this.gatewayService.envoyerPour(session, cible.service, `findOne_${cible.module}`, id);
     await this.gatewayService.envoyerPour(session, cible.service, `remove_${cible.module}`, id);
+    if (cible.module !== 'corbeille') this.gatewayService.garderCopie(cible.module, element);
     this.gatewayService.tracer(session, 'suppression', cible.module, id);
     return { id, supprime: true };
   }

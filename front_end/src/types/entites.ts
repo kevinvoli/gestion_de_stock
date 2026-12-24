@@ -22,7 +22,10 @@ export type Mouvement = {
   rangement?: Rangement | null;
   /** Rempli quand le mouvement vient d'une commande validée */
   commandeId: number | null;
+  /** Rempli quand le mouvement fait partie d'un transfert entre rangements */
+  transfertId: string | null;
 };
+export type StockRangement = { id: number; produit: Produit | null; rangement: Rangement | null; quantite: number };
 
 export type Tiers = { id: number; nom: string; adresse: string | null; contact: string | null };
 export type DetailCommande = { id: number; commandeId: number; produitId: number; quantite: number; prixUnitaire: number };

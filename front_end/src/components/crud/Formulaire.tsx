@@ -47,7 +47,7 @@ export default function Formulaire({ cle, ligne }: { cle: string; ligne?: Ligne 
     setEnCours(true);
     setErreur(null);
     try {
-      if (!ligne) await appeler(cheminApi(ecran, "create"), { methode: "POST", corps });
+      if (!ligne) await appeler(cheminApi({ ...ecran, ...ecran.creation }, "create"), { methode: "POST", corps });
       else if (Object.keys(corps).length > 0) {
         await appeler(cheminApi(ecran, String(ligne.id)), { methode: "PATCH", corps });
       }
@@ -78,7 +78,7 @@ export default function Formulaire({ cle, ligne }: { cle: string; ligne?: Ligne 
       </div>
       <div className="box-footer">
         <button type="submit" className="btn btn-primary" disabled={enCours || !appeler}>
-          Enregistrer
+          {ecran.creation?.bouton ?? "Enregistrer"}
         </button>{" "}
         <Link href={`/${cle}`} className="btn btn-default">
           Annuler

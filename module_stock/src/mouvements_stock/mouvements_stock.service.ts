@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
@@ -5,6 +6,7 @@ import { Produits } from 'src/produit/entities/produit.entity';
 import { Rangements } from 'src/rangements/entities/rangement.entity';
 import { appelerService } from 'src/utils/appel-service';
 import { CreateMouvementsStockDto } from './dto/create-mouvements_stock.dto';
+import { CreateTransfertDto } from './dto/create-transfert.dto';
 import { UpdateMouvementsStockDto } from './dto/update-mouvements_stock.dto';
 import { AppliquerCommandeDto } from './dto/appliquer-commande.dto';
 import { MouvementsStock, typeMouvement } from './entities/mouvements_stock.entity';
@@ -12,6 +14,13 @@ import { MouvementsStock, typeMouvement } from './entities/mouvements_stock.enti
 /** Effet d'un mouvement sur le stock : positif pour une entrée, négatif pour une sortie. */
 const effet = (mouvement: { typeMouvement: typeMouvement; quantite: number }) =>
   mouvement.typeMouvement === typeMouvement.entree ? mouvement.quantite : -mouvement.quantite;
+
+/** Quantité d'un produit qui n'est dans aucun rangement. */
+const nonRange = (produit: Produits, rangees: Map<number, number>) =>
+  [...rangees.values()].reduce((reste, quantite) => reste - quantite, produit.stockActuel);
+
+/** Endroit où se trouve un produit ; `rangementId` null : non rangé. */
+type Place = { produitId: number; rangementId?: number | null };
 
 @Injectable()
 export class MouvementsStockService {
@@ -29,15 +38,65 @@ export class MouvementsStockService {
       await this.verifierRangement(manager, dto.rangementId);
       const alertes = await this.modifierStocks(manager, new Map([[dto.produitId, effet(dto)]]));
       const mouvement = await manager.save(manager.create(MouvementsStock, dto));
+      if (effet(dto) < 0) await this.verifierPlace(manager, dto);
       return { mouvement, alertes };
     });
     this.signalerStocksBas(alertes);
     return mouvement;
   }
 
+  /** Le stock total ne change pas : une sortie d'un côté, une entrée de l'autre. */
+  async transferer({ produitId, deRangementId = null, versRangementId = null, quantite }: CreateTransfertDto) {
+    if (deRangementId === versRangementId) {
+      throw new BadRequestException('Choisissez deux rangements différents');
+    }
+    return this.dataSource.transaction(async (manager) => {
+      await this.verifierRangement(manager, deRangementId);
+      await this.verifierRangement(manager, versRangementId);
+      await this.verrouillerProduits(manager, [produitId]);
+      const commun = { produitId, quantite, transfertId: randomUUID() };
+      const [, entree] = await manager.save([
+        manager.create(MouvementsStock, { ...commun, typeMouvement: typeMouvement.sortie, rangementId: deRangementId }),
+        manager.create(MouvementsStock, { ...commun, typeMouvement: typeMouvement.entree, rangementId: versRangementId }),
+      ]);
+      await this.verifierPlace(manager, { produitId, rangementId: deRangementId });
+      return entree;
+    });
+  }
+
+  /** Quantité de chaque produit dans chaque rangement, et quantité non rangée. */
+  async stockParRangement() {
+    const lignes: { produitId: number; rangementId: number | null; quantite: string }[] = await this.dataSource.query(
+      `SELECT places.produitId, places.rangementId, SUM(places.quantite) AS quantite
+       FROM (
+         SELECT id AS produitId, NULL AS rangementId, stock_actuel AS quantite FROM produits
+         UNION ALL
+         SELECT produit_id, NULL, IF(type_mouvement = ?, -quantite, quantite)
+         FROM mouvements_stock WHERE rangement_id IS NOT NULL
+         UNION ALL
+         SELECT produit_id, rangement_id, IF(type_mouvement = ?, quantite, -quantite)
+         FROM mouvements_stock WHERE rangement_id IS NOT NULL
+       ) AS places
+       GROUP BY places.produitId, places.rangementId
+       HAVING SUM(places.quantite) <> 0
+       ORDER BY places.produitId, places.rangementId`,
+      [typeMouvement.entree, typeMouvement.entree],
+    );
+    const produits = new Map((await this.dataSource.manager.find(Produits)).map((p) => [p.id, p]));
+    const rangements = new Map(
+      (await this.dataSource.manager.find(Rangements, { relations: { rayon: { entrepot: true } } })).map((r) => [r.id, r]),
+    );
+    return lignes.map(({ produitId, rangementId, quantite }, i) => ({
+      id: i + 1,
+      produit: produits.get(produitId) ?? null,
+      rangement: rangements.get(rangementId) ?? null,
+      quantite: Number(quantite),
+    }));
+  }
+
   findAll() {
     return this.repository.find({
-      relations: { produit: true, rangement: true },
+      relations: { produit: true, rangement: { rayon: true } },
       order: { id: 'DESC' },
     });
   }
@@ -45,7 +104,7 @@ export class MouvementsStockService {
   async findOne(id: number) {
     const mouvement = await this.repository.findOne({
       where: { id },
-      relations: { produit: true, rangement: true },
+      relations: { produit: true, rangement: { rayon: true } },
     });
     if (!mouvement) throw new NotFoundException('Mouvement introuvable');
     return mouvement;
@@ -63,6 +122,9 @@ export class MouvementsStockService {
       variations.set(nouveau.produitId, (variations.get(nouveau.produitId) ?? 0) + effet(nouveau));
       const alertes = await this.modifierStocks(manager, variations);
       await manager.save(nouveau);
+      // Annuler une entrée ou ajouter une sortie vide un peu la place concernée
+      if (effet(ancien) > 0) await this.verifierPlace(manager, ancien);
+      if (effet(nouveau) < 0) await this.verifierPlace(manager, nouveau);
       return alertes;
     });
     this.signalerStocksBas(alertes);
@@ -77,6 +139,7 @@ export class MouvementsStockService {
         new Map([[mouvement.produitId, -effet(mouvement)]]),
       );
       await manager.delete(MouvementsStock, id);
+      if (effet(mouvement) > 0) await this.verifierPlace(manager, mouvement);
       return alertes;
     });
     this.signalerStocksBas(alertes);
@@ -84,7 +147,8 @@ export class MouvementsStockService {
   }
 
   /**
-   * Crée un mouvement par produit de la commande. Tout passe ou rien ne passe.
+   * Crée les mouvements de la commande. Tout passe ou rien ne passe.
+   * Un achat arrive « non rangé ». Une vente prend d'abord le stock non rangé, puis les rangements.
    * Un second appel pour la même commande ne change rien.
    */
   async appliquerCommande(dto: AppliquerCommandeDto) {
@@ -99,13 +163,22 @@ export class MouvementsStockService {
       const deja = await manager.countBy(MouvementsStock, { commandeId: dto.commandeId });
       if (deja > 0) return [];
 
+      const prelevements: { produitId: number; rangementId: number | null; quantite: number }[] = [];
+      for (const produit of produits) {
+        const quantite = quantites.get(produit.id);
+        prelevements.push(
+          ...(signe > 0
+            ? [{ produitId: produit.id, rangementId: null, quantite }]
+            : await this.repartirSortie(manager, produit, quantite)),
+        );
+      }
+
       const variations = new Map([...quantites].map(([id, quantite]) => [id, signe * quantite]));
       const alertes = await this.appliquerVariations(manager, produits, variations);
       await manager.save(
-        [...quantites].map(([produitId, quantite]) =>
+        prelevements.map((prelevement) =>
           manager.create(MouvementsStock, {
-            produitId,
-            quantite,
+            ...prelevement,
             typeMouvement: dto.typeMouvement,
             commandeId: dto.commandeId,
           }),
@@ -126,6 +199,9 @@ export class MouvementsStockService {
     if (mouvement.commandeId) {
       throw new ConflictException('Ce mouvement vient d’une commande validée et ne peut pas être modifié');
     }
+    if (mouvement.transfertId) {
+      throw new ConflictException('Ce mouvement fait partie d’un transfert : corrigez-le par un transfert inverse');
+    }
     return mouvement;
   }
 
@@ -133,6 +209,51 @@ export class MouvementsStockService {
     if (id && !(await manager.existsBy(Rangements, { id }))) {
       throw new BadRequestException('Rangement introuvable');
     }
+  }
+
+  /**
+   * Quantités d'un produit par rangement, à lire après avoir verrouillé le produit.
+   * FOR UPDATE : lit les dernières valeurs, pas celles du début de la transaction.
+   */
+  private async quantitesRangees(manager: EntityManager, produitId: number) {
+    const lignes: { rangementId: number; quantite: string }[] = await manager.query(
+      `SELECT rangement_id AS rangementId, SUM(IF(type_mouvement = ?, quantite, -quantite)) AS quantite
+       FROM mouvements_stock
+       WHERE produit_id = ? AND rangement_id IS NOT NULL
+       GROUP BY rangement_id
+       ORDER BY rangement_id
+       FOR UPDATE`,
+      [typeMouvement.entree, produitId],
+    );
+    return new Map(lignes.map((ligne) => [ligne.rangementId, Number(ligne.quantite)]));
+  }
+
+  /** À appeler après avoir enregistré les changements : refuse une place devenue négative. */
+  private async verifierPlace(manager: EntityManager, { produitId, rangementId }: Place) {
+    const produit = await manager.findOne(Produits, { where: { id: produitId }, lock: { mode: 'pessimistic_write' } });
+    const rangees = await this.quantitesRangees(manager, produitId);
+    const reste = rangementId ? (rangees.get(rangementId) ?? 0) : nonRange(produit, rangees);
+    if (reste >= 0) return;
+    throw new ConflictException(
+      rangementId
+        ? `Il manque ${-reste} « ${produit.nom} » dans ce rangement`
+        : `Il manque ${-reste} « ${produit.nom} » hors rangement : choisissez le rangement à vider`,
+    );
+  }
+
+  private async repartirSortie(manager: EntityManager, produit: Produits, quantite: number) {
+    const rangees = await this.quantitesRangees(manager, produit.id);
+    const places: [number | null, number][] = [[null, nonRange(produit, rangees)], ...rangees];
+    const prelevements: { produitId: number; rangementId: number | null; quantite: number }[] = [];
+    let reste = quantite;
+    for (const [rangementId, disponible] of places) {
+      const pris = Math.min(reste, Math.max(0, disponible));
+      if (pris > 0) prelevements.push({ produitId: produit.id, rangementId, quantite: pris });
+      reste -= pris;
+    }
+    // Un stock total insuffisant est refusé ensuite, par appliquerVariations
+    if (reste > 0) prelevements.push({ produitId: produit.id, rangementId: null, quantite: reste });
+    return prelevements;
   }
 
   /** Verrouille les produits toujours dans le même ordre, pour éviter les interblocages. */

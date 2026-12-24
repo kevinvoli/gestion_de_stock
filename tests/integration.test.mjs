@@ -304,3 +304,65 @@ test('stock bas : une notification est créée, et l’action est journalisée',
     ok(await ressource(admin, 'logService', 'log').lister()).some(
       (l) => l.module === 'mouvementsStock' && l.typeAction === 'création' && l.description.endsWith(`n° ${id}`)));
 });
+
+test('la quantité est suivie par rangement', async () => {
+  const entrepot = ok(await ressource(admin, 'ServiceStock', 'entrepot').creer({ nom: `E ${suffixe}`, adresse: 'x' }));
+  const rayon = ok(await ressource(admin, 'ServiceStock', 'rayon').creer({ nom: 'R', entrepotId: entrepot.id }));
+  const rangements = ressource(admin, 'ServiceStock', 'rangement');
+  const a = ok(await rangements.creer({ nom: 'A', rayonId: rayon.id })).id;
+  const b = ok(await rangements.creer({ nom: 'B', rayonId: rayon.id })).id;
+  const produitId = (await nouveauProduit(10)).id;
+  const transferts = ressource(admin, 'ServiceStock', 'transfert');
+  const places = async () =>
+    Object.fromEntries(
+      ok(await ressource(admin, 'ServiceStock', 'stockRangement').lister())
+        .filter((l) => l.produit.id === produitId)
+        .map((l) => [{ [a]: 'a', [b]: 'b' }[l.rangement?.id] ?? 'libre', l.quantite]),
+    );
+  assert.deepEqual(await places(), { libre: 10 });
+
+  ok(await transferts.creer({ produitId, versRangementId: a, quantite: 7 }));
+  const entreeB = ok(await mouvements.creer({ produitId, rangementId: b, typeMouvement: 'entrée', quantite: 2 }));
+  assert.deepEqual(await places(), { libre: 3, a: 7, b: 2 });
+
+  // Rien ne sort d'un endroit qui n'en a pas assez, même si le stock total suffit
+  const sortie = { produitId, typeMouvement: 'sortie' };
+  assert.equal((await mouvements.creer({ ...sortie, rangementId: b, quantite: 3 })).statut, 409);
+  assert.equal((await mouvements.creer({ ...sortie, quantite: 4 })).statut, 409);
+  assert.equal((await transferts.creer({ produitId, deRangementId: a, versRangementId: b, quantite: 8 })).statut, 409);
+  assert.equal((await transferts.creer({ produitId, deRangementId: a, versRangementId: a, quantite: 1 })).statut, 400);
+  assert.deepEqual(await places(), { libre: 3, a: 7, b: 2 });
+
+  // Deux sorties en même temps du même rangement : une seule passe
+  const ensemble = await Promise.all([1, 2].map(() => mouvements.creer({ ...sortie, rangementId: a, quantite: 4 })));
+  assert.deepEqual(ensemble.map((r) => r.statut).sort(), [201, 409]);
+  ok(await transferts.creer({ produitId, deRangementId: a, versRangementId: b, quantite: 1 }));
+  assert.deepEqual(await places(), { libre: 3, a: 2, b: 3 });
+  assert.equal(await stock(produitId), 8);
+
+  // Une moitié de transfert ne se supprime pas seule ; une entrée déjà ressortie non plus
+  const moitie = ok(await mouvements.lister()).find((m) => m.produitId === produitId && m.transfertId);
+  assert.equal((await mouvements.supprimer(moitie.id)).statut, 409);
+  ok(await mouvements.creer({ ...sortie, rangementId: b, quantite: 2 }));
+  assert.equal((await mouvements.supprimer(entreeB.id)).statut, 409);
+  assert.deepEqual(await places(), { libre: 3, a: 2, b: 1 });
+
+  // Une vente vide d'abord le stock non rangé, puis les rangements
+  const client = ok(await ressource(admin, 'ServiceCommande', 'client').creer({ nom: 'Client' }));
+  const vente = ok(await commandes.creer({
+    typeCommande: 'vente', clientId: client.id, details: [{ produitId, quantite: 5, prixUnitaire: 1 }],
+  }));
+  ok(await commandes.modifier(vente.id, { statut: 'validée' }));
+  assert.deepEqual(await places(), { b: 1 });
+  assert.equal(await stock(produitId), 1);
+});
+
+test('un élément supprimé est gardé dans la corbeille', async () => {
+  const corbeille = ressource(admin, 'logService', 'corbeille');
+  const { id } = await nouvelleCategorie();
+  ok(await categories.supprimer(id));
+  const copie = await attendre(async () =>
+    ok(await corbeille.lister()).find((c) => c.typeElement === 'categorie' && JSON.parse(c.contenu).id === id));
+  assert.equal(JSON.parse(copie.contenu).nom, `Cat ${suffixe}`);
+  assert.equal((await corbeille.creer({ typeElement: 'x', contenu: '{}' })).statut, 500 /* commande inexistante */);
+});

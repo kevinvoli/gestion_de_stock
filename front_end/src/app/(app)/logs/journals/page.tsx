@@ -23,7 +23,8 @@ export default function JournalServices() {
         colonnes={["Date", "Service", "Statut", "Temps de réponse"]}
         lignes={donnees}
         erreur={erreur}
-        texte={(appel) => cellules(appel).join(" ")}
+        nomExport="Journal des services"
+        cellules={cellules}
       >
         {(appel) => (
           <tr key={appel.id}>

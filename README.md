@@ -9,10 +9,13 @@ Application web de gestion de stock en microservices : un frontend d'administrat
 
 - Produits, catégories, entrepôts, rayons, rangements
 - Mouvements de stock : chaque entrée ou sortie met le stock du produit à jour
+- Stock par rangement, avec transfert d'un rangement à l'autre. Une vente prend d'abord le stock non rangé, puis les rangements
+- Export de toutes les listes en CSV et PDF
 - Commandes d'achat et de vente : une commande validée met le stock à jour une seule fois
 - Alerte quand un produit atteint son seuil
 - Utilisateurs, rôles et permissions par ressource (lire, ajouter, modifier, supprimer)
 - Journal des actions et des appels entre services
+- Corbeille : une copie de chaque élément supprimé, à consulter (pas de restauration automatique)
 
 ## Les modules
 
@@ -73,9 +76,33 @@ cd gestion_de_stock
 
    Ouvrez ensuite http://localhost:3000. On peut aussi démarrer chaque module à part avec `npm run start:dev` ; l'ordre n'a pas d'importance.
 
-**Si la base contient déjà des données, sauvegardez-la avant le premier démarrage** : les services mettent la structure des tables à jour eux-mêmes. Pour l'empêcher, ajoutez `DB_SYNC=false` dans les `.env`.
+### Avec Docker
+
+Sans installer Node.js ni MySQL sur la machine pour les services (Node.js sert seulement à créer les `.env`) :
+
+```bash
+node scripts/init-env.mjs
+docker compose up --build
+```
+
+L'application est sur http://localhost:3000, avec le même compte administrateur. Docker utilise sa propre base MySQL, séparée de celle de votre machine.
 
 Ne mettez jamais un fichier `.env` ni une clé secrète dans Git.
+
+## Base de données
+
+Chaque module applique ses migrations (`src/migrations`) à son démarrage. TypeORM ne modifie plus les tables tout seul.
+
+Après avoir changé une entité, générez la migration, relisez-la, puis ajoutez-la au commit :
+
+```bash
+cd module_stock
+npm run migration:generate -- src/migrations/NomDuChangement
+```
+
+Avec XAMPP ou MariaDB, ajoutez d'abord `DB_TYPE=mariadb` dans le `.env` du module, sinon TypeORM génère des changements inutiles.
+
+**Sauvegardez toujours une base qui contient de vraies données avant une mise à jour.** Pour une base créée avant le 24 décembre 2026 et jamais ouverte avec la nouvelle version, démarrez une seule fois avec `DB_SYNC=true`, puis retirez ce réglage.
 
 ## Ajouter un écran
 

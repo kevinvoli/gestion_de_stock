@@ -48,11 +48,12 @@ export default function Liste({ cle }: { cle: string }) {
         colonnes={["N°", ...ecran.colonnes.map((c) => c.titre), "Actions"]}
         lignes={lignes}
         erreur={erreur}
-        texte={(ligne) => [ligne.id, ...ecran.colonnes.map((c) => texteColonne(c, ligne, relations))].join(" ")}
+        nomExport={ecran.titre}
+        cellules={(ligne) => [String(ligne.id), ...ecran.colonnes.map((c) => texteColonne(c, ligne, relations))]}
         boutons={
           ecran.champs && (
             <Link href={`/${cle}/add`} className="btn btn-primary btn-sm">
-              <i className="fa fa-plus" /> Ajouter
+              <i className="fa fa-plus" /> {ecran.creation?.bouton ?? "Ajouter"}
             </Link>
           )
         }

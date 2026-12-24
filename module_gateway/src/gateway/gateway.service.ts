@@ -40,6 +40,14 @@ export class GatewayService {
     }).catch((error) => this.logger.warn(`Action non journalisée : ${error.message}`));
   }
 
+  /** Range dans la corbeille une copie de l'élément supprimé. */
+  garderCopie(module: string, element: unknown) {
+    this.envoyerInterne('logService', 'interne_creer_corbeille', {
+      typeElement: module,
+      contenu: JSON.stringify(element),
+    }).catch((error) => this.logger.warn(`Copie non gardée dans la corbeille : ${error.message}`));
+  }
+
   async envoyer(nomService: string, commande: string, message: any): Promise<any> {
     const service = await this.discoveryService.getService(nomService);
     if (!service) throw new NotFoundException(`Service ${nomService} non trouvé`);

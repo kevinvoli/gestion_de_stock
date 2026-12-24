@@ -1,0 +1,83 @@
+# Lancer d'abord : node scripts/init-env.mjs
+# Puis : docker compose up --build
+
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    mysql:
+      condition: service_healthy
+
+x-reglages: &reglages
+  MYSQL_HOST: mysql
+  MYSQL_PORT: 3306
+  MYSQL_USER: root
+  MYSQL_PASSWORD: ${DOCKER_MYSQL_PASSWORD:?Lancez d'abord node scripts/init-env.mjs}
+  MYSQL_DATABASE: gestion_stock
+  GATEWAY_URL: http://module_gateway:3003
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DOCKER_MYSQL_PASSWORD}
+      MYSQL_DATABASE: gestion_stock
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      # Par TCP : le serveur temporaire de la première initialisation n'écoute pas dessus
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  module_gateway:
+    <<: *service
+    build: { context: ., dockerfile: docker/module.Dockerfile, args: { MODULE: module_gateway } }
+    env_file: module_gateway/.env
+    environment: *reglages
+    ports: ["127.0.0.1:3003:3003"]
+
+  module_auth:
+    <<: *service
+    build: { context: ., dockerfile: docker/module.Dockerfile, args: { MODULE: module_auth } }
+    env_file: module_auth/.env
+    environment: { <<: *reglages, SERVICE_HOST: module_auth }
+    # Le seed peut être relancé sans risque à chaque démarrage
+    command: sh -c "node dist/seed && exec node dist/main"
+
+  module_stock:
+    <<: *service
+    build: { context: ., dockerfile: docker/module.Dockerfile, args: { MODULE: module_stock } }
+    env_file: module_stock/.env
+    environment: { <<: *reglages, SERVICE_HOST: module_stock }
+
+  module_log:
+    <<: *service
+    build: { context: ., dockerfile: docker/module.Dockerfile, args: { MODULE: module_log } }
+    env_file: module_log/.env
+    environment: { <<: *reglages, SERVICE_HOST: module_log }
+
+  module_commande:
+    <<: *service
+    build: { context: ., dockerfile: docker/module.Dockerfile, args: { MODULE: module_commande } }
+    env_file: module_commande/.env
+    environment: { <<: *reglages, SERVICE_HOST: module_commande }
+
+  module_notification:
+    <<: *service
+    build: { context: ., dockerfile: docker/module.Dockerfile, args: { MODULE: module_notification } }
+    env_file: module_notification/.env
+    environment: { <<: *reglages, SERVICE_HOST: module_notification }
+
+  front_end:
+    restart: unless-stopped
+    build: { context: ., dockerfile: docker/frontend.Dockerfile }
+    env_file: front_end/.env
+    environment:
+      API_URL_INTERNE: http://module_gateway:3003
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [module_gateway]
+
+volumes:
+  mysql:
