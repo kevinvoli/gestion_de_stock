@@ -1,22 +1,8 @@
-import { IsEmail, IsNotEmpty, IsString, Length, IsInt, IsOptional } from 'class-validator';
+import { IsInt, IsOptional } from 'class-validator';
+import { CreateUserDto as InscriptionDto } from 'src/auth/dto/create-user.dto';
 
-export class CreateUserDto {
-  @Length(5,30)
-  @IsEmail()
-  @IsNotEmpty()
-  email: string;
-  
-  @IsNotEmpty()
-  @IsString()
-  @Length(1,50)
-  password: string;
-
-  @IsNotEmpty()
-  @IsString()
-  @Length(3,30)
-  name: string ;
-
+export class CreateUserDto extends InscriptionDto {
   @IsInt()
   @IsOptional()
-  roleId:number
+  roleId?: number | null;
 }

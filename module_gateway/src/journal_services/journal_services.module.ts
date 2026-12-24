@@ -1,13 +1,11 @@
 import { Module } from '@nestjs/common';
-import { JournalServicesService } from './journal_services.service';
-import { JournalServicesController } from './journal_services.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JournalServices } from './entities/journal_service.entity';
+import { JournalServicesService } from './journal_services.service';
 
 @Module({
-    imports: [TypeOrmModule.forFeature([JournalServices])],
-  
-  controllers: [JournalServicesController],
+  imports: [TypeOrmModule.forFeature([JournalServices])],
   providers: [JournalServicesService],
+  exports: [JournalServicesService],
 })
 export class JournalServicesModule {}

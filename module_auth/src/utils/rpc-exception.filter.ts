@@ -1,49 +1,66 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
+import { Catch, HttpException, Logger, RpcExceptionFilter } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
+import { Observable, throwError } from 'rxjs';
+import { QueryFailedError } from 'typeorm';
 
-@Catch(RpcException, HttpException)
-export class RpcExceptionFilter implements ExceptionFilter {
-  catch(exception: RpcException | HttpException, host: ArgumentsHost) {
-    let errorResponse: any = { message: 'Une erreur est survenue', statusCode: 500 };
+export interface ErreurRpc {
+  statusCode: number;
+  message: string;
+  errors?: { property: string; messages: string[] }[];
+}
 
-    if (exception instanceof HttpException) {
-      const ctx = host.switchToHttp();
-      const response = ctx.getResponse();
-      const request = ctx.getRequest();
-      console.log("Filtre erreur HTTP:", exception);
+const ERREURS_MYSQL: Record<string, ErreurRpc> = {
+  ER_DUP_ENTRY: { statusCode: 409, message: 'Cette valeur est déjà utilisée' },
+  ER_ROW_IS_REFERENCED_2: {
+    statusCode: 409,
+    message: "Opération impossible : cet élément est utilisé par d'autres données",
+  },
+  ER_NO_REFERENCED_ROW_2: { statusCode: 400, message: "Un élément lié n'existe pas" },
+  ER_DATA_TOO_LONG: { statusCode: 400, message: 'Une valeur est trop longue' },
+};
 
-      errorResponse = {
-        message: exception.message || "Erreur du serveur",
-        status: exception.getStatus ? exception.getStatus() : HttpStatus.BAD_REQUEST,
-        timestamp: new Date().toISOString(),
-        path: request.url,
-        errorResponse: exception.getResponse(),
+/** Traduit toute exception en une erreur que la gateway sait convertir en réponse HTTP. */
+export function versErreurRpc(exception: any): ErreurRpc {
+  if (exception instanceof RpcException) {
+    const erreur: any = exception.getError();
+    // Erreurs du ValidationPipe
+    if (Array.isArray(erreur)) {
+      return {
+        statusCode: 400,
+        message: 'Validation échouée',
+        errors: erreur.map((e) => ({
+          property: e.property,
+          messages: Object.values(e.constraints ?? {}) as string[],
+        })),
       };
-
-      response.status(errorResponse.status).json(errorResponse);
-    } 
-    else if (exception instanceof RpcException) {
-      console.log("Filtre erreur RPC:", exception);
-
-      // Extraire l'erreur encapsulée dans `RpcException`
-      const error = exception['error']; // Contient l'exception d'origine (ConflictException)
-      if (error instanceof HttpException) {
-        errorResponse = {
-          message: error.message,
-          status: error.getStatus(),
-          timestamp: new Date().toISOString(),
-          errorResponse: error.getResponse(),
-        };
-      } else {
-        errorResponse = {
-          message: exception.message || "Erreur interne du serveur",
-          status: HttpStatus.INTERNAL_SERVER_ERROR,
-          timestamp: new Date().toISOString(),
-        };
-      }
     }
+    if (typeof erreur === 'object') {
+      return {
+        statusCode: erreur.statusCode ?? erreur.status ?? 500,
+        message: erreur.message ?? 'Erreur interne',
+      };
+    }
+    return { statusCode: 500, message: String(erreur) };
+  }
+  if (exception instanceof HttpException) {
+    return { statusCode: exception.getStatus(), message: exception.message };
+  }
+  if (exception instanceof QueryFailedError) {
+    const connue = ERREURS_MYSQL[(exception as any).code];
+    if (connue) return connue;
+  }
+  return { statusCode: 500, message: 'Erreur interne du service' };
+}
 
-    console.error("Exception capturée:", errorResponse);
-    return errorResponse;
+@Catch()
+export class RpcErreurFilter implements RpcExceptionFilter<any> {
+  private readonly logger = new Logger(RpcErreurFilter.name);
+
+  catch(exception: any): Observable<any> {
+    const erreur = versErreurRpc(exception);
+    if (erreur.statusCode >= 500) {
+      this.logger.error(exception?.stack ?? exception);
+    }
+    return throwError(() => erreur);
   }
 }

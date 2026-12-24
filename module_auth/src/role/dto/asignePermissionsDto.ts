@@ -1,25 +1,15 @@
-import { Type } from "class-transformer";
-import { ArrayNotEmpty, IsArray, IsInt, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { IsArray, IsInt, IsOptional } from 'class-validator';
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateRoleDto } from './create-role.dto';
 
-export class AssignPermissionsDto {
-  
+/** Droits d'un rôle, avec en option son nom et sa description. */
+export class AssignPermissionsDto extends PartialType(CreateRoleDto) {
   @IsInt()
-  @IsNotEmpty()
-  @IsOptional()
-  id:Number
+  id: number;
 
-  @IsString()
+  /** Identifiants des permissions : la liste remplace l'ancienne. */
   @IsOptional()
-  nom:string
-
-  @IsString()
-  @IsOptional()
-  description:string
-
-  @IsInt()
-  @IsNotEmpty()
   @IsArray()
-  @ArrayNotEmpty()
-  @Type(() => Number)
-  permissions: number[];
+  @IsInt({ each: true })
+  permissions?: number[];
 }

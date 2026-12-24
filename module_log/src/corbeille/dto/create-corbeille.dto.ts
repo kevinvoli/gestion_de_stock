@@ -1,16 +1,12 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional } from 'class-validator';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 export class CreateCorbeilleDto {
+  @IsNotEmpty()
+  @IsString()
+  @MaxLength(50)
+  typeElement: string;
 
-    @IsNumber()
-    @IsOptional()
-    Id:number
-
-    @IsNotEmpty()
-    @IsString()
-    typeElement: string | null;
-
-    @IsNotEmpty()
-    @IsString()
-    contenu: string | null;
+  @IsNotEmpty()
+  @IsString()
+  contenu: string;
 }

@@ -1,97 +1,55 @@
-import { Controller, Get, NotFoundException, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
-import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
+import { Controller, UseGuards, UsePipes } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
 import { RessourceService } from './ressource.service';
 import { CreateRessourceDto } from './dto/create-ressource.dto';
 import { UpdateRessourceDto } from './dto/update-ressource.dto';
+import { PoliciesGuard } from 'src/casl/guards/policies.guard';
 import { CheckPolicies } from 'src/casl/decorators/policies.decorator';
 import { Action } from 'src/casl/entities/permission.entity';
-import { PoliciesGuard } from 'src/casl/guards/policies.guard';
+import { validationRpc } from 'src/utils/validation.pipe';
 
-@Controller('ressources')
-@UsePipes(new ValidationPipe({
-  whitelist:true,
-  exceptionFactory: (errors) =>{
-  return new RpcException(errors);}}))
-@UseGuards(PoliciesGuard)  
+@Controller()
+@UsePipes(validationRpc())
+@UseGuards(PoliciesGuard)
 export class RessourceController {
   constructor(private readonly ressourceService: RessourceService) {}
 
   @CheckPolicies(
-      (ability) => ability.can(Action.Read, 'ressources'),
-      (ability) => ability.can(Action.Create, 'ressources'),
-    )
-  @MessagePattern({cmd:'create_ressources'})
-  create(@Payload() createRessourceDto: CreateRessourceDto) {
-    return this.ressourceService.create(createRessourceDto);
-  }
-
-  @CheckPolicies(
-      (ability) => ability.can(Action.Read, 'ressources')
-    )
-  @MessagePattern({cmd:'findAll_ressources'})
-  async findAll() {
-    console.log("findAll_ressources");
-    
-    return await this.ressourceService.findAll();
-  }
-
-  @CheckPolicies(
-    (ability) => ability.can(Action.Read, 'ressources')
+    (ability) => ability.can(Action.Read, 'ressources'),
+    (ability) => ability.can(Action.Create, 'ressources'),
   )
-  @MessagePattern({cmd:'findOne_ressources'})
-  findOne(@Payload() data: number) {
-    console.log("mes ressource");
-    return this.ressourceService.findOne(data);
+  @MessagePattern({ cmd: 'create_ressources' })
+  create(@Payload() dto: CreateRessourceDto) {
+    return this.ressourceService.create(dto);
+  }
+
+  @CheckPolicies((ability) => ability.can(Action.Read, 'ressources'))
+  @MessagePattern({ cmd: 'findAll_ressources' })
+  findAll() {
+    return this.ressourceService.findAll();
+  }
+
+  @CheckPolicies((ability) => ability.can(Action.Read, 'ressources'))
+  @MessagePattern({ cmd: 'findOne_ressources' })
+  findOne(@Payload() id: number) {
+    return this.ressourceService.findOne(id);
   }
 
   @CheckPolicies(
     (ability) => ability.can(Action.Read, 'ressources'),
-    (ability) => ability.can(Action.Update, 'ressources')
+    (ability) => ability.can(Action.Update, 'ressources'),
   )
-  @MessagePattern({cmd:'update_ressources'})
-  update(@Payload() updateRessourceDto: UpdateRessourceDto) {
-    return this.ressourceService.update(updateRessourceDto.id, updateRessourceDto);
+  @MessagePattern({ cmd: 'update_ressources' })
+  update(@Payload() dto: UpdateRessourceDto) {
+    return this.ressourceService.update(dto.id, dto);
   }
 
-
   @CheckPolicies(
+    (ability) => ability.can(Action.Read, 'ressources'),
     (ability) => ability.can(Action.Delete, 'ressources'),
-    (ability) => ability.can(Action.Read, 'ressources'),
   )
-  @MessagePattern({cmd:'remove_ressources'})
-  remove(@Payload() data: number) {
-    return this.ressourceService.remove(data);
+  @MessagePattern({ cmd: 'remove_ressources' })
+  remove(@Payload() id: number) {
+    return this.ressourceService.remove(id);
   }
-
-
-  // @Get()    
-  // async find(
-
-  // ) {
-  //   console.log("debut de l'enregistrment");
-
-  //   try {
-  //     return await this.ressourceService.addPermission()
-
-  //   } catch (error) {
-  //     throw new NotFoundException(error);
-  //   }
-    
-    
-  // }
-  // @Get("role")    
-  // async findRole(
-
-  // ) {
-  //   console.log("debut de l'enregistrment");
-
-  //   try {
-  //     return await this.ressourceService.addPermissionSuperAdmin()
-
-  //   } catch (error) {
-  //     throw new NotFoundException(error);
-  //   }
-    
-    
-  // }
 }

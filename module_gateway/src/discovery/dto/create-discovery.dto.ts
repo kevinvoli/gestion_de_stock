@@ -1,20 +1,17 @@
-import { IsNotEmpty, IsString, MaxLength, minLength, MinLength } from "class-validator";
+import { IsNotEmpty, IsNumberString, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateDiscoveryDto {
-
   @IsString()
   @IsNotEmpty()
-  @MaxLength(15)
+  @MaxLength(100)
   nom: string;
 
   @IsString()
   @IsNotEmpty()
-  @MinLength(8)
+  @MaxLength(255)
   host: string;
 
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(6)
+  @IsNumberString()
   port: string;
 
   @IsString()
@@ -22,8 +19,8 @@ export class CreateDiscoveryDto {
   @MaxLength(15)
   protocole: string;
 
+  /** Vérifiée par CleServiceGuard */
   @IsString()
-  @IsNotEmpty()
-  @MinLength(10)
-  cleApi: string;
+  @IsOptional()
+  cleApi?: string;
 }

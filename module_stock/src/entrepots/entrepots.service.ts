@@ -1,90 +1,40 @@
-import { HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { CreateEntrepotDto } from './dto/create-entrepot.dto';
 import { UpdateEntrepotDto } from './dto/update-entrepot.dto';
-import { InjectRepository } from '@nestjs/typeorm';
 import { Entrepots } from './entities/entrepot.entity';
-import { Repository } from 'typeorm';
 
 @Injectable()
 export class EntrepotsService {
-    constructor(
-      @InjectRepository(Entrepots)
-      private readonly entrepotsRepository: Repository<Entrepots>
-    ){}
-async create(createEmprepotDto:CreateEntrepotDto) {
-    console.log("la cate",createEmprepotDto);
-    
-    try {
-      const newCategorie= new Entrepots()
+  constructor(
+    @InjectRepository(Entrepots)
+    private readonly repository: Repository<Entrepots>,
+  ) {}
 
-      newCategorie.nom = createEmprepotDto.nom
-      newCategorie.adresse = createEmprepotDto.adresse
-
-    const categorie = await this.entrepotsRepository.save(newCategorie)
-      
-      return categorie
-    } catch (error) {
-      console.log(error.code);
-      if(error.code =="ER_DUP_ENTRY"){
-        throw new HttpException('ce nom existe déjà',HttpStatus.BAD_REQUEST)
-      }
-      throw error
-      
-    }
+  async create(dto: CreateEntrepotDto) {
+    return this.repository.save(this.repository.create(dto));
   }
 
-  async findAll() {
-
-    try {
-      const categorie = await this.entrepotsRepository.find({
-        relations:{
-          rayons:true,
-
-        },
-      })
-      return categorie
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
-   
+  findAll() {
+    return this.repository.find({ relations: { rayons: true }, order: { nom: 'ASC' } });
   }
 
   async findOne(id: number) {
-    try {
-      const categorie = await this.entrepotsRepository.findOne({
-        where:{id:id}
-      })
-      return categorie
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
+    const ligne = await this.repository.findOne({ where: { id }, relations: { rayons: true } });
+    if (!ligne) throw new NotFoundException('Entrepôt introuvable');
+    return ligne;
   }
 
-  async update(id: number, updateCategorieDto: UpdateEntrepotDto) {
-
-    try {
-      const categorie = await this.entrepotsRepository.findOne({
-        where:{id:id}
-      })
-      if(!categorie) throw new NotFoundException('categorie')
-      Object.assign(categorie, updateCategorieDto)
-      return await this.entrepotsRepository.save(categorie)
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
+  async update(id: number, dto: UpdateEntrepotDto) {
+    await this.findOne(id);
+    await this.repository.save({ ...dto, id });
+    return this.findOne(id);
   }
 
   async remove(id: number) {
-    try {
-      const categorie = await this.entrepotsRepository.findOne({
-        where: {id}
-      });
-      if(!categorie) throw new NotFoundException('user' );
-  
-      await this.entrepotsRepository.delete({id});
-      return true
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
+    await this.findOne(id);
+    await this.repository.delete(id);
+    return true;
   }
 }

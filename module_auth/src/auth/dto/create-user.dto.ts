@@ -1,21 +1,16 @@
-import { IsBoolean, IsEmail, IsNotEmpty, IsString, Length } from "class-validator";
+import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
 
 export class CreateUserDto {
-  @Length(5,30)
   @IsEmail()
-  @IsNotEmpty()
+  @MaxLength(100)
   email: string;
-  
-  @IsNotEmpty()
+
+  // bcrypt ignore ce qui dépasse 72 octets
   @IsString()
-  @Length(1,50)
+  @Length(8, 72)
   password: string;
 
-  @IsNotEmpty()
   @IsString()
-  @Length(3,30)
-  name: string ;
-
+  @Length(3, 100)
+  name: string;
 }
-
-

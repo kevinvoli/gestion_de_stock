@@ -1,36 +1,18 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, UseGuards } from '@nestjs/common';
+import { Session, SessionGuard, SessionUtilisateur } from 'src/utils/utilisateur';
 import { JournalServicesService } from './journal_services.service';
-import { CreateJournalServiceDto } from './dto/create-journal_service.dto';
-import { UpdateJournalServiceDto } from './dto/update-journal_service.dto';
-import { log } from 'console';
 
 @Controller('journal-services')
+@UseGuards(SessionGuard)
 export class JournalServicesController {
   constructor(private readonly journalServicesService: JournalServicesService) {}
+
+  /** Demande le droit de lire les logs. */
   @Get()
-   async findAll() {
-    console.log("les lournaux ====================================================================================================");
-    try {
-    const result= await this.journalServicesService.findAll();
-      console.table(result);
-    return result
-    } catch (error) {
-      throw new Error(error)
+  findAll(@Session() session: SessionUtilisateur) {
+    if (!session.permission.some((p) => p.module.toLowerCase() === 'logs' && p.action === 'read')) {
+      throw new ForbiddenException("Vous n'avez pas la permission d'effectuer cette action");
     }
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.journalServicesService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateJournalServiceDto: UpdateJournalServiceDto) {
-    return this.journalServicesService.update(+id, updateJournalServiceDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.journalServicesService.remove(+id);
+    return this.journalServicesService.findAll();
   }
 }

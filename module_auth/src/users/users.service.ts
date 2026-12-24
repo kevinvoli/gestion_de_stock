@@ -1,101 +1,78 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
-import { Repository } from 'typeorm';
-import { Utilisateurs } from './entities/user.entity';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
+import { Repository } from 'typeorm';
 import { Roles } from 'src/role/entities/roles.entity';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { Utilisateurs } from './entities/user.entity';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(Utilisateurs)
-  private readonly utilisateurRepository: Repository<Utilisateurs>,
-  @InjectRepository(Roles)
-      private readonly rolesRepository: Repository<Roles>,
+    private readonly repository: Repository<Utilisateurs>,
+    @InjectRepository(Roles)
+    private readonly rolesRepository: Repository<Roles>,
+  ) {}
 
-  ){}
-  async create(createUserDto: CreateUserDto) {
-    const {email, password,name,roleId} = createUserDto
-    try {
-      const role= await this.rolesRepository.findOne({where:{id: createUserDto.roleId}})
-
-      if (!role) {
-        throw new NotFoundException("ce role n'existe pas")
-      }
-      const newUser = new  Utilisateurs()
-      newUser.password = createUserDto.password;
-      newUser.name = createUserDto.name;
-      newUser.email = createUserDto.email
-      newUser.role = role;
-      newUser.salt = await bcrypt.genSalt();
-      const result = await this.utilisateurRepository.save(newUser)
-      console.log(result);
-      return result
-
-    } catch (error) {
-      console.log("erruooscdvf=",error.code);
-      if (error.code === 'ER_DUP_ENTRY') {
-        throw new ConflictException('Cet email est déjà utilisé');
-      }
-      throw new Error(error)
-    }
+  async create({ email, name, password, roleId }: CreateUserDto) {
+    await this.verifierRole(roleId);
+    const { id } = await this.repository.save(
+      this.repository.create({ email, name, roleId, ...(await this.hacher(password)) }),
+    );
+    return this.findOne(id);
   }
 
-  async findAll() {
-    try {
-      const users= await this.utilisateurRepository.find({
-        relations:{
-          role:true
-        }
-      })
-      users.map(user=> {delete user.password,delete user.salt})
-      return users
-    } catch (error) {
-      throw new  NotFoundException("utilisateur non trouve")
-    }
+  findAll() {
+    return this.repository.find({ relations: { role: true }, order: { id: 'ASC' } });
   }
 
-  async  findOne(id: number) {
-    try {
-      const users= await this.utilisateurRepository.findOne({
-        where:{id},
-        relations:{
-          role:true
-        }
-      })
-      return users
-    } catch (error) {
-      throw new  NotFoundException("utilisateur non trouve")
-    }
+  trouver(id: number) {
+    return this.repository.findOne({ where: { id }, relations: { role: true } });
   }
 
-  async update(id: number, updateUserDto: UpdateUserDto) {
-    try {
-      const categorie = await this.utilisateurRepository.findOne({
-        where:{id:id}
-      })
-      if(!categorie) throw new NotFoundException('categorie')
-      Object.assign(categorie, updateUserDto)
-      return await this.utilisateurRepository.save(categorie)
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
+  async findOne(id: number) {
+    const utilisateur = await this.trouver(id);
+    if (!utilisateur) throw new NotFoundException('Utilisateur introuvable');
+    return utilisateur;
   }
 
-  async  remove(id: number) {
-    try {
-      const categorie = await this.utilisateurRepository.findOne({
-        where: {id}
-      });
-      if(!categorie) throw new NotFoundException('user' );
-  
-      await this.utilisateurRepository.delete({id});
-      return true
-    } catch (error) {
-      throw new NotFoundException(error)
+  /** Seule lecture qui renvoie le mot de passe haché. */
+  trouverPourConnexion(email: string) {
+    return this.repository.findOne({
+      where: { email },
+      select: { id: true, email: true, name: true, roleId: true, password: true },
+    });
+  }
+
+  async update(id: number, { email, name, password, roleId }: UpdateUserDto) {
+    await this.findOne(id);
+    await this.verifierRole(roleId);
+    await this.repository.save({
+      id,
+      email,
+      name,
+      roleId,
+      ...(password ? await this.hacher(password) : {}),
+    });
+    return this.findOne(id);
+  }
+
+  async remove(id: number) {
+    await this.findOne(id);
+    await this.repository.delete(id);
+    return true;
+  }
+
+  private async hacher(password: string) {
+    const salt = await bcrypt.genSalt();
+    return { salt, password: await bcrypt.hash(password, salt) };
+  }
+
+  private async verifierRole(roleId?: number | null) {
+    if (roleId && !(await this.rolesRepository.existsBy({ id: roleId }))) {
+      throw new BadRequestException("Ce rôle n'existe pas");
     }
   }
-  
 }

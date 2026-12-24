@@ -3,14 +3,13 @@ import { RessourceService } from './ressource.service';
 import { RessourceController } from './ressource.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Permissions } from 'src/permission/entities/permission.entity';
-import { Roles } from 'src/role/entities/roles.entity';
 import { CaslAbilityFactory } from 'src/casl/casl-ability.factory';
 import { EntityLoader } from 'src/casl/entity-loader.service';
 import { Ressources } from './entities/ressource.entity';
 
 @Module({
   imports:[    
-      TypeOrmModule.forFeature([Ressources,Permissions,Roles]),
+      TypeOrmModule.forFeature([Ressources,Permissions]),
     ],
   controllers: [RessourceController],
   providers: [
@@ -18,5 +17,6 @@ import { Ressources } from './entities/ressource.entity';
     CaslAbilityFactory,
     EntityLoader
   ],
+  exports: [RessourceService],
 })
 export class RessourceModule {}

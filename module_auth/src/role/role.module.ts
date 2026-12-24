@@ -17,5 +17,6 @@ import { EntityLoader } from 'src/casl/entity-loader.service';
     CaslAbilityFactory,
     EntityLoader
   ],
+  exports: [RoleService],
 })
 export class RoleModule {}

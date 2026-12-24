@@ -1,5 +1,4 @@
 import {
-  BeforeInsert,
   Column,
   CreateDateColumn,
   DeleteDateColumn,
@@ -7,11 +6,9 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
-  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
-import * as bcrypt from 'bcrypt';
 import { Roles } from "src/role/entities/roles.entity";
 
 
@@ -29,7 +26,7 @@ export class Utilisateurs {
   @Column("varchar", { name: "email", unique: true, length: 100 })
   email: string;
 
-  @Column("varchar", { name: "password", length: 255 })
+  @Column("varchar", { name: "password", length: 255, select: false })
   password: string;
 
   @Column("int", { name: "role_id", nullable: true })
@@ -42,7 +39,7 @@ export class Utilisateurs {
   @JoinColumn([{ name: "role_id", referencedColumnName: "id" }])
   role: Roles;
 
-  @Column({select:true})
+  @Column({ select: false })
   salt: string;
 
   @Column({default:false})
@@ -59,22 +56,4 @@ export class Utilisateurs {
   delectedAt:Date;
 
     
-  @BeforeInsert()
-  private async hashPassword() {
-  this.password = await bcrypt.hash(this.password,this.salt);
-  }
-  async validatePassword(password: string, hashedPassword: string) {
-    return await bcrypt.compare(password, hashedPassword).then(result => {
-      console.log("resultar");
-      
-      return result
-    }).catch(erreur=>{
-      return erreur
-    })
-  }
-
-  async passwordHash(password:string) {
-    const passwords = await bcrypt.hash(password,this.salt);
-    return passwords
-  }
 }

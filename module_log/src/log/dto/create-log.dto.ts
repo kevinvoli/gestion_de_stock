@@ -1,25 +1,21 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
-export class CreateLogDto {
-    
-    @IsNumber()
-    @IsNotEmpty()
-    userId: number | null;
+import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
-    @IsNumber()
-    @IsOptional()
-    Id: number | null;
-  
-    @IsNotEmpty()
-    @IsString()
-    typeAction: string | null;
-  
-    @IsNotEmpty()
-    @IsString()
-    module: string | null;
-  
-    @IsNotEmpty()
-    @IsString()
-    description: string | null;
-  
-   
+export class CreateLogDto {
+  @IsInt()
+  @IsOptional()
+  userId?: number | null;
+
+  @IsNotEmpty()
+  @IsString()
+  @MaxLength(100)
+  typeAction: string;
+
+  @IsNotEmpty()
+  @IsString()
+  @MaxLength(50)
+  module: string;
+
+  @IsNotEmpty()
+  @IsString()
+  description: string;
 }

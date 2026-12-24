@@ -1,11 +1,13 @@
-import { IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 export class CreateRessourceDto {
   @IsNotEmpty()
   @IsString()
-  nom: string ;
+  @MaxLength(50)
+  nom: string;
 
+  @IsNotEmpty()
   @IsString()
-  @IsOptional()
-  serviceName: string ;
+  @MaxLength(50)
+  serviceName: string;
 }

@@ -1,96 +1,50 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Not, Repository } from 'typeorm';
 import { CreatePermissionDto } from './dto/create-permission.dto';
 import { UpdatePermissionDto } from './dto/update-permission.dto';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Permissions } from './entities/permission.entity';
-import { Repository } from 'typeorm';
+import { Action, Permissions } from './entities/permission.entity';
 
 @Injectable()
 export class PermissionService {
-
   constructor(
     @InjectRepository(Permissions)
-    private readonly permissionRepository: Repository<Permissions>,
-  ){}
+    private readonly repository: Repository<Permissions>,
+  ) {}
 
-
-  async create(createPermissionDto: CreatePermissionDto) {
-    try {
-      const exists = await this.permissionRepository.findOne({ where: { module: createPermissionDto.module, action:createPermissionDto.action } });
-      if (exists) throw new BadRequestException('Permission déjà existante');
-      const data = new Permissions
-      data.action = createPermissionDto.action
-      data.conditions = createPermissionDto.conditions
-      data.module = createPermissionDto.module
-  
-      const permission = this.permissionRepository.create(createPermissionDto);
-      return await this.permissionRepository.save(permission);
-    } catch (error) {
-      console.log(error.code);
-      if(error.code =="ER_DUP_ENTRY"){
-        throw new HttpException('ce nom existe déjà',HttpStatus.BAD_REQUEST)
-      }
-      throw error
-      
-    }
+  async create({ nom, action, module }: CreatePermissionDto) {
+    await this.verifierUnique(module, action);
+    return this.repository.save(
+      this.repository.create({ nom: nom || `${action} ${module}`, action, module }),
+    );
   }
 
-  async findAll() {
-    try {
-      const ligne = await this.permissionRepository.find({
-       relations:{roles:true}
-      })
-      return ligne
-    } catch (error) {
-      throw new HttpException("echec de la creation de article", HttpStatus.NOT_FOUND)
-
-    }
+  findAll() {
+    return this.repository.find({ relations: { roles: true }, order: { module: 'ASC', id: 'ASC' } });
   }
- 
 
   async findOne(id: number) {
-    try {
-      const permission = await this.permissionRepository.findOne({ where: { id }, relations: ['roles'] });
+    const permission = await this.repository.findOne({ where: { id }, relations: { roles: true } });
     if (!permission) throw new NotFoundException('Permission introuvable');
     return permission;
-      return permission
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
   }
 
-  async findByRoleId(roleId: number) {
-    const permissions = await this.permissionRepository.find({
-      where: { roles: { id: roleId } },
-      relations: ['role'],
-    });
-    return permissions.map((p) => p.action);
-  }
-  async update(id: number, updatePermissionDto: UpdatePermissionDto) {
-    try {
-      const categorie = await this.permissionRepository.findOne({
-        where:{id:id}
-      })
-      if(!categorie) throw new NotFoundException('categorie')
-      Object.assign(categorie, updatePermissionDto)
-      return await this.permissionRepository.save(categorie)
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
+  async update(id: number, { nom, action, module }: UpdatePermissionDto) {
+    const permission = await this.findOne(id);
+    await this.verifierUnique(module ?? permission.module, action ?? permission.action, id);
+    await this.repository.save({ id, nom, action, module });
+    return this.findOne(id);
   }
 
-  async  remove(id: number) {
-    try {
-      const categorie = await this.permissionRepository.findOne({
-        where: {id}
-      });
-      if(!categorie) throw new NotFoundException('user' );
-  
-      await this.permissionRepository.remove(categorie);
-      return true
-    } catch (error) {
-      throw new NotFoundException(error)
+  async remove(id: number) {
+    await this.findOne(id);
+    await this.repository.delete(id);
+    return true;
+  }
+
+  private async verifierUnique(module: string, action: Action, saufId = 0) {
+    if (await this.repository.existsBy({ module, action, id: Not(saufId) })) {
+      throw new ConflictException('Cette permission existe déjà');
     }
   }
-  
 }

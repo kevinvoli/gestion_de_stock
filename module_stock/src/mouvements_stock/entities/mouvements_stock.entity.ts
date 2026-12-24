@@ -48,6 +48,10 @@ export class MouvementsStock {
   @Column("int", { name: "rangement_id", nullable: true })
   rangementId: number | null;
 
+  /** Commande à l'origine du mouvement, s'il n'a pas été saisi à la main. */
+  @Column("int", { name: "commande_id", nullable: true })
+  commandeId: number | null;
+
   @ManyToOne(() => Produits, (produits) => produits.mouvementsStocks, {
     onDelete: "RESTRICT",
     onUpdate: "RESTRICT",

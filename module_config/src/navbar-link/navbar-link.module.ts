@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { NavbarLinkService } from './navbar-link.service';
 import { NavbarLinkController } from './navbar-link.controller';
 import { ConfigModule } from '@nestjs/config';
-import * as Joi from '@hapi/joi'
+import * as Joi from 'joi'
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { NavbarLink } from './entities/navbar-link.entity';
 import { SidebarGroup } from 'src/sidebar-group/entities/sidebar-group.entity';

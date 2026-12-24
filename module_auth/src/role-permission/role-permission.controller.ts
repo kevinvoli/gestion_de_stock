@@ -1,39 +1,24 @@
-import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
+import { Controller, UseGuards, UsePipes } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { RolePermissionService } from './role-permission.service';
-import { CreateRolePermissionDto } from './dto/create-role-permission.dto';
-import { UpdateRolePermissionDto } from './dto/update-role-permission.dto';
-import { RoleService } from '../role/role.service';
+import { CheckPolicies } from 'src/casl/decorators/policies.decorator';
+import { Action } from 'src/casl/entities/permission.entity';
+import { PoliciesGuard } from 'src/casl/guards/policies.guard';
+import { validationRpc } from 'src/utils/validation.pipe';
 import { AssignPermissionsDto } from '../role/dto/asignePermissionsDto';
+import { RoleService } from '../role/role.service';
 
 @Controller()
+@UsePipes(validationRpc())
+@UseGuards(PoliciesGuard)
 export class RolePermissionController {
-constructor(private readonly roleService: RolePermissionService) {}
+  constructor(private readonly roleService: RoleService) {}
 
-  @MessagePattern({cmd:'create_rolepermission'})
-  async create(@Payload() createRolePermissionDto: AssignPermissionsDto) {
-    return this.roleService.assignPermissions(createRolePermissionDto);
-  }
-
-  @MessagePattern({cmd:'findAll_rolepermission'})
-  async findAll() {
-    return this.roleService.findAll();
-  }
-
-  @MessagePattern({cmd:'findOne_rolepermission'})
-  async findOne(@Payload() id: number) {
-    return this.roleService.findOne(id);
-  }
-
-  @MessagePattern({cmd:'update_rolepermission'})
-  async update(@Payload() updateRolePermissionDto: AssignPermissionsDto) {
- 
-    const result= await this.roleService.addPermissions(updateRolePermissionDto);    
-    return result
-  }
-
-  @MessagePattern({cmd:'remove_rolepermission'})
-  async remove(@Payload() AssignPermissionsDto: AssignPermissionsDto) {
-    return await this.roleService.removePermissions(AssignPermissionsDto);
+  @CheckPolicies(
+    (ability) => ability.can(Action.Read, 'roles'),
+    (ability) => ability.can(Action.Update, 'roles'),
+  )
+  @MessagePattern({ cmd: 'update_rolepermission' })
+  update(@Payload() dto: AssignPermissionsDto) {
+    return this.roleService.definirPermissions(dto);
   }
 }

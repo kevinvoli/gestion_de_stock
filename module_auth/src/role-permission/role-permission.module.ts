@@ -1,15 +1,12 @@
 import { Module } from '@nestjs/common';
-import { RolePermissionService } from './role-permission.service';
+import { CaslAbilityFactory } from 'src/casl/casl-ability.factory';
+import { EntityLoader } from 'src/casl/entity-loader.service';
+import { RoleModule } from 'src/role/role.module';
 import { RolePermissionController } from './role-permission.controller';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { Roles } from 'src/role/entities/roles.entity';
-import { Permissions } from 'src/permission/entities/permission.entity';
 
 @Module({
-   imports:[
-      TypeOrmModule.forFeature([Roles,Permissions]),
-    ],
+  imports: [RoleModule],
   controllers: [RolePermissionController],
-  providers: [RolePermissionService],
+  providers: [CaslAbilityFactory, EntityLoader],
 })
 export class RolePermissionModule {}

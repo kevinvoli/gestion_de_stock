@@ -1,29 +1,15 @@
 import { Module } from '@nestjs/common';
-import { GatewayService } from './gateway.service';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { JournalServices } from 'src/journal_services/entities/journal_service.entity';
-import { Services } from 'src/discovery/entities/service.entity';
-import { JournalServicesService } from 'src/journal_services/journal_services.service';
-import { ServiceDiscoveryService } from 'src/discovery/discovery.service';
-import { ConfigService } from '@nestjs/config';
+import { DiscoveryModule } from 'src/discovery/discovery.module';
+import { JournalServicesModule } from 'src/journal_services/journal_services.module';
+import { JournalServicesController } from 'src/journal_services/journal_services.controller';
+import { SessionGuard } from 'src/utils/utilisateur';
 import { GatewayController } from './gateway.controller';
+import { GatewayService } from './gateway.service';
+import { InterneController } from './interne.controller';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([
-    Services,
-    JournalServices,
-
-  ])],
-  controllers: [
-    GatewayController
-  ],
-  providers: [
-    GatewayService, 
-    JournalServicesService,
-    ServiceDiscoveryService,
-    ConfigService
-
-   ],
+  imports: [DiscoveryModule, JournalServicesModule],
+  controllers: [GatewayController, InterneController, JournalServicesController],
+  providers: [GatewayService, SessionGuard],
 })
 export class GatewayModule {}

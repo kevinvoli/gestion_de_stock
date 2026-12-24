@@ -1,33 +1,24 @@
 import { Type } from 'class-transformer';
-import { IsString, isString, IsNotEmpty, IsDateString, IsInt, IsEnum } from 'class-validator';
-
-export enum typeMouvement {
-  entree= "entrée",
-  sortie = "sortie"
-}
+import { IsDate, IsEnum, IsInt, IsOptional, Min } from 'class-validator';
+import { typeMouvement } from '../entities/mouvements_stock.entity';
 
 export class CreateMouvementsStockDto {
+  @IsEnum(typeMouvement)
+  typeMouvement: typeMouvement;
 
-    @IsEnum(typeMouvement)
-    @IsNotEmpty()
-    typeMouvement:typeMouvement ;
-  
-    @IsNotEmpty()
-    @IsInt()
-    quantite: number;
-  
-    @IsDateString()
-    @IsNotEmpty()
-    @Type(()=>Date)
-    date: Date ;
-  
-    @IsString()
-    @IsInt()
-    rangementId: number;
-  
+  @IsInt()
+  @Min(1)
+  quantite: number;
 
-    @IsNotEmpty()
-    @IsInt()
-    produitId: number;
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  date?: Date;
 
+  @IsOptional()
+  @IsInt()
+  rangementId?: number | null;
+
+  @IsInt()
+  produitId: number;
 }

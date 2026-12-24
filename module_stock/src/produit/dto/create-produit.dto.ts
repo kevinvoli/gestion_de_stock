@@ -1,29 +1,24 @@
-import { IsInt, IsNotEmpty, IsNumber, IsOptional, IsString } from "class-validator";
+import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 export class CreateProduitDto {
-   
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
   nom: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  description: string | null;
+  description?: string | null;
 
-  @IsNotEmpty()
   @IsInt()
-  categorieId: number | null;
+  categorieId: number;
 
-  @IsNumber()
-  @IsNotEmpty()
+  /** Stock de départ. Il évolue ensuite uniquement par les mouvements de stock. */
+  @IsInt()
+  @Min(0)
   stockActuel: number;
 
-  @IsNumber()
-  @IsNotEmpty()
+  @IsInt()
+  @Min(0)
   seuilAlerte: number;
-
-  @IsNumber()
-  @IsOptional()
-  Id: number
-  
 }

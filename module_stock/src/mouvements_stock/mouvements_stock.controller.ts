@@ -1,94 +1,68 @@
-import { Controller, NotFoundException, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
-import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
+import { Controller, UseGuards, UsePipes } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MouvementsStockService } from './mouvements_stock.service';
 import { CreateMouvementsStockDto } from './dto/create-mouvements_stock.dto';
 import { UpdateMouvementsStockDto } from './dto/update-mouvements_stock.dto';
 import { PoliciesGuard } from 'src/casl/guards/policies.guard';
 import { CheckPolicies } from 'src/casl/decorators/policies.decorator';
 import { Action } from 'src/casl/entities/permission.entity';
+import { validationRpc } from 'src/utils/validation.pipe';
+import { CleApiGuard } from 'src/utils/cle-api';
+import { AppliquerCommandeDto } from './dto/appliquer-commande.dto';
 
 @Controller()
-@UsePipes(new ValidationPipe({
-  // transform: true, // Cela transforme les objets bruts en instances de DTO
-  whitelist: true, // Cela supprime les propriétés non définies dans le DTO
-  exceptionFactory: (errors) =>{
-  return new RpcException(errors); 
-}}))
-@UseGuards(PoliciesGuard) 
+@UsePipes(validationRpc())
 export class MouvementsStockController {
   constructor(private readonly mouvementsStockService: MouvementsStockService) {}
 
+  @UseGuards(PoliciesGuard)
   @CheckPolicies(
     (ability) => ability.can(Action.Read, 'mouvementsstock'),
-    (ability) => ability.can(Action.Create, 'mouvementsstock')
-
+    (ability) => ability.can(Action.Create, 'mouvementsstock'),
   )
-  @MessagePattern({cmd:'create_mouvementsStock'})
-  async create(@Payload() createMouvementsStockDto: CreateMouvementsStockDto) {
-    try {
-      console.log("create_mouvementsStock");
-      
-      return await this.mouvementsStockService.create(createMouvementsStockDto);
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
-   
+  @MessagePattern({ cmd: 'create_mouvementsStock' })
+  create(@Payload() dto: CreateMouvementsStockDto) {
+    return this.mouvementsStockService.create(dto);
   }
 
-  @CheckPolicies(
-    (ability) => ability.can(Action.Read, 'mouvementsstock')
-  )
-  @MessagePattern({cmd:'findAll_mouvementsStock'})
-  async findAll() {
-    console.log("find all");
-    try {
-      return await this.mouvementsStockService.findAll();
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
-   
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies((ability) => ability.can(Action.Read, 'mouvementsstock'))
+  @MessagePattern({ cmd: 'findAll_mouvementsStock' })
+  findAll() {
+    return this.mouvementsStockService.findAll();
   }
 
-  @CheckPolicies(
-    (ability) => ability.can(Action.Read, 'mouvementsstock')
-  )
-  @MessagePattern({cmd:'findOne_mouvementsStock'})
-  async    findOne(@Payload() data: number) {
-    try {
-      return await this.mouvementsStockService.findOne(data);
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies((ability) => ability.can(Action.Read, 'mouvementsstock'))
+  @MessagePattern({ cmd: 'findOne_mouvementsStock' })
+  findOne(@Payload() id: number) {
+    return this.mouvementsStockService.findOne(id);
   }
 
-
+  @UseGuards(PoliciesGuard)
   @CheckPolicies(
     (ability) => ability.can(Action.Read, 'mouvementsstock'),
-    (ability) => ability.can(Action.Update, 'mouvementsstock')
-
+    (ability) => ability.can(Action.Update, 'mouvementsstock'),
   )
-  @MessagePattern({cmd:'update_mouvementsStock'})
-  async update(@Payload() updateMouvementsStockDto: UpdateMouvementsStockDto) {
-    try {
-      return await this.mouvementsStockService.update(updateMouvementsStockDto.id, updateMouvementsStockDto);
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
-    
+  @MessagePattern({ cmd: 'update_mouvementsStock' })
+  update(@Payload() dto: UpdateMouvementsStockDto) {
+    return this.mouvementsStockService.update(dto.id, dto);
   }
 
+  @UseGuards(PoliciesGuard)
   @CheckPolicies(
     (ability) => ability.can(Action.Read, 'mouvementsstock'),
-    (ability) => ability.can(Action.Delete, 'mouvementsstock')
-
+    (ability) => ability.can(Action.Delete, 'mouvementsstock'),
   )
-  @MessagePattern({cmd:'remove_mouvementsStock'})
-  async remove(@Payload() data: number) {
-    try {
-      return await this.mouvementsStockService.remove(data);
-    } catch (error) {
-      throw new NotFoundException(error)
-    }
-    
+  @MessagePattern({ cmd: 'remove_mouvementsStock' })
+  remove(@Payload() id: number) {
+    return this.mouvementsStockService.remove(id);
+  }
+
+  /** Appelé par le service des commandes quand une commande est validée. */
+  @UseGuards(CleApiGuard)
+  @MessagePattern({ cmd: 'interne_appliquer_commande' })
+  appliquerCommande(@Payload() dto: AppliquerCommandeDto) {
+    return this.mouvementsStockService.appliquerCommande(dto);
   }
 }

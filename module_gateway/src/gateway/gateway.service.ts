@@ -1,165 +1,77 @@
-import { BadRequestException,  Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
-import { firstValueFrom } from 'rxjs';
+import { HttpException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxyFactory, Transport } from '@nestjs/microservices';
+import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import { ServiceDiscoveryService } from 'src/discovery/discovery.service';
 import { JournalServicesService } from 'src/journal_services/journal_services.service';
-import { CreatedataDto } from './dto/create-gateway.dto';
+import { SessionUtilisateur } from 'src/utils/utilisateur';
 
+const DELAI_MAX = 10000;
 
 @Injectable()
 export class GatewayService {
+  private readonly logger = new Logger(GatewayService.name);
+
   constructor(
     private readonly journalServices: JournalServicesService,
-    private readonly discoveryService : ServiceDiscoveryService,
+    private readonly discoveryService: ServiceDiscoveryService,
   ) {}
 
-  private  async createTcpClient(host: string, port: number) {
-    console.log("connect tcp:", host, port);
-    
-    try {
-      return ClientProxyFactory.create({
-        transport: Transport.TCP,
-        options: { host, port }});
-    } catch (error) {
-      console.log("eereur de communication:",error);
-      
-      throw new NotFoundException("connection impossible")
-    }
-  }
-
-  async login(){
-    
-  }
-  // Route une requête dynamique vers un microservice.
-  // {serviceName: string,command:string,data?: any}
-  async forwardRequest(data:CreatedataDto,users) {
-    const {user,permission} = users
-    console.log("$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",data);
-    
-    
-    const service = await this.discoveryService.getService(data.serviceName);
-    if (!service) {
-      throw new NotFoundException(`Service ${data.serviceName} non trouvé`);
-    }
-      // console.log("mes servcie",service);
-      
-    const startTime = Date.now();
-    const client =await this.createTcpClient( service.host,parseInt(service.port) );
-    try {
-      const response =  await firstValueFrom(client.send({cmd:data.moduleName},{user:{user,permission}, data: data.data? data.data:{}}))
-          // Journalise la requête réussie
-          await this.journalServices.create({serviceSource: null,serviceCible: service.id,statut:'SUCCESS',tempsReponse:`${Date.now()- startTime}`,});
-         
-          
-      return response;
-       } catch (error) {
-        console.error("Erreur capturée :", error);
-
-    await this.journalServices.create({
-      serviceSource: null,
-      serviceCible: service.id,
-      statut: 'FAILED',
-      tempsReponse: `${Date.now() - startTime}`,
+  /** Envoie une commande au nom d'un utilisateur. Le service vérifie ses permissions. */
+  envoyerPour(session: SessionUtilisateur, service: string, commande: string, data: any) {
+    return this.envoyer(service, commande, {
+      cleApi: process.env.SERVICE_API_KEY,
+      user: session,
+      data,
     });
-
-    // ✅ Si l'erreur est déjà une exception NestJS, la relancer
-    if (error instanceof BadRequestException || error instanceof NotFoundException) {
-      throw error;
-    }
-
-    
-
-    // ✅ Gestion des erreurs de validation retournées par un microservice
-    if (Array.isArray(error) && error[0]?.constraints) {
-      const formattedErrors = error.map((e) => ({
-        property: e.property,
-        messages: Object.values(e.constraints),
-      }));
-
-      throw new BadRequestException({
-        message: "Validation échouée",
-        errors: formattedErrors,
-      });
-    }
-
-    // ✅ Si l’erreur est une chaîne ou un objet message
-    if (typeof error === 'string') {
-      throw new InternalServerErrorException(error);
-    }
-
-    if (typeof error?.message === 'string') {
-      throw new InternalServerErrorException(error.message);
-    }
-
-    // ✅ Fallback
-    throw new InternalServerErrorException("Une erreur inattendue est survenue.");
-       }finally{
-         client.close()
-       }  
   }
 
+  /** Envoie une commande interne, sans utilisateur. */
+  envoyerInterne(service: string, commande: string, data: any) {
+    return this.envoyer(service, commande, { cleApi: process.env.SERVICE_API_KEY, data });
+  }
 
-  async serviceCommunication(data:CreatedataDto) {
-   
-    const service = await this.discoveryService.getService(data.serviceName);
-    if (!service) {
-      throw new NotFoundException(`Service ${data.serviceName} non trouvé`);
-    }
-      console.log("mes servcie",service);
-      
-    const startTime = Date.now();
-    const client =await this.createTcpClient( service.host,parseInt(service.port) );
-    
+  /** Note dans le journal une modification réussie, sans bloquer la réponse. */
+  tracer(session: SessionUtilisateur, action: string, module: string, id?: number) {
+    this.envoyerInterne('logService', 'interne_creer_log', {
+      userId: session.user.id,
+      typeAction: action,
+      module,
+      description: `${session.user.name} : ${action} ${module}${id ? ` n° ${id}` : ''}`,
+    }).catch((error) => this.logger.warn(`Action non journalisée : ${error.message}`));
+  }
+
+  async envoyer(nomService: string, commande: string, message: any): Promise<any> {
+    const service = await this.discoveryService.getService(nomService);
+    if (!service) throw new NotFoundException(`Service ${nomService} non trouvé`);
+
+    const client = ClientProxyFactory.create({
+      transport: Transport.TCP,
+      options: { host: service.host, port: Number(service.port) },
+    });
+    const debut = Date.now();
+    let statut = 'SUCCESS';
     try {
-      const response =  await firstValueFrom(client.send({cmd:data.moduleName}, data.data? data.data:{}))
-          // Journalise la requête réussie
-        // console.log("l'response returne par le service:",response);
-          
-          await this.journalServices.create({serviceSource: null,serviceCible: service.id,statut:'SUCCESS',tempsReponse:`${Date.now()- startTime}`,});
-          
-      return response;
-       } catch (error) {
-        // console.error("Erreur capturée :", error);
-
-        await this.journalServices.create({
-          serviceSource: null,
-          serviceCible: service.id,
-          statut: 'FAILED',
-          tempsReponse: `${Date.now() - startTime}`,
-        });
-    
-        // ✅ Si l'erreur est déjà une exception NestJS, la relancer
-        if (error instanceof BadRequestException || error instanceof NotFoundException) {
-          throw error;
-        }
-    
-        // ✅ Gestion des erreurs de validation retournées par un microservice
-        if (Array.isArray(error) && error[0]?.constraints) {
-          const formattedErrors = error.map((e) => ({
-            property: e.property,
-            messages: Object.values(e.constraints),
-          }));
-    
-          throw new BadRequestException({
-            message: "Validation échouée",
-            errors: formattedErrors,
-          });
-        }
-    
-        // ✅ Si l’erreur est une chaîne ou un objet message
-        if (typeof error === 'string') {
-          throw new InternalServerErrorException(error);
-        }
-    
-        if (typeof error?.message === 'string') {
-          throw new InternalServerErrorException(error.message);
-        }
-    
-        // ✅ Fallback
-        throw new InternalServerErrorException("Une erreur inattendue est survenue.");
-       }finally{
-         client.close()
-       }  
+      return await firstValueFrom(client.send({ cmd: commande }, message).pipe(timeout(DELAI_MAX)));
+    } catch (error) {
+      statut = 'FAILED';
+      throw this.versHttp(error, nomService);
+    } finally {
+      client.close();
+      this.journalServices
+        .create({ serviceSource: null, serviceCible: service.id, statut, tempsReponse: `${Date.now() - debut}` })
+        .catch((error) => this.logger.warn(`Appel non journalisé : ${error.message}`));
+    }
   }
 
+  private versHttp(error: any, nomService: string): HttpException {
+    if (typeof error?.statusCode === 'number') {
+      const { statusCode, message, errors } = error;
+      return new HttpException({ statusCode, message, errors }, statusCode);
+    }
+    this.logger.error(`${nomService} : ${error?.message ?? error}`);
+    if (error instanceof TimeoutError || error?.code || error?.message === 'Connection closed') {
+      return new ServiceUnavailableException(`Le service ${nomService} ne répond pas`);
+    }
+    return new HttpException('Erreur interne du service', 500);
+  }
 }

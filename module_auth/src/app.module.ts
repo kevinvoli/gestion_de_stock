@@ -1,32 +1,39 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { APP_FILTER } from '@nestjs/core';
+import { ConfigModule } from '@nestjs/config';
+import * as Joi from 'joi';
 import { AuthModule } from './auth/auth.module';
 import { DatabaseModule } from './database/database.module';
-import { ConfigModule } from '@nestjs/config';
-import * as Joi from '@hapi/joi';
 import { CaslModule } from './casl/casl.module';
 import { RoleModule } from './role/role.module';
 import { PermissionModule } from './permission/permission.module';
 import { UsersModule } from './users/users.module';
 import { RessourceModule } from './ressource/ressource.module';
 import { RolePermissionModule } from './role-permission/role-permission.module';
+import { RpcErreurFilter } from './utils/rpc-exception.filter';
+import { configSchema } from './config.schema';
 
 @Module({
-  imports: [ConfigModule.forRoot({
-    validationSchema: Joi.object({
-      MYSQL_HOST:Joi.string().required(),
-      MYSQL_PORT:Joi.number().required(),
-      MYSQL_USER:Joi.string().required(),
-      MYSQL_PASSWORD: Joi.string().required(),
-      MYSQL_DATABASE:Joi.string().required(),
-      SERVER_PORT:Joi.number().required()
-    })
-  }),
-    AuthModule, 
-    DatabaseModule, CaslModule, RoleModule,RessourceModule, PermissionModule, UsersModule, RolePermissionModule
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: configSchema.concat(
+        Joi.object({
+          SECRET: Joi.string().min(16).required(),
+          // Durée de validité d'une connexion, en secondes (8 heures par défaut)
+          JWT_ACCESS_TOKEN_EXPIRATION_TIME: Joi.number().integer().positive().default(28800),
+        }),
+      ),
+    }),
+    AuthModule,
+    DatabaseModule,
+    CaslModule,
+    RoleModule,
+    RessourceModule,
+    PermissionModule,
+    UsersModule,
+    RolePermissionModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  providers: [{ provide: APP_FILTER, useClass: RpcErreurFilter }],
 })
 export class AppModule {}

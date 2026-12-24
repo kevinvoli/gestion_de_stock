@@ -19,7 +19,7 @@ export class Services {
   @Column("varchar", { name: "protocole", length: 255, default:"tcp" })
   protocole: string;
 
-  @Column("varchar", { name: "cle_API", length: 255, default: null })
+  @Column("varchar", { name: "cle_API", length: 255, nullable: true })
   cleApi: string;
 
   @OneToMany(
