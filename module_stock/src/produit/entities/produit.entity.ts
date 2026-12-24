@@ -13,6 +13,11 @@ import {
   UpdateDateColumn,
 } from "typeorm";
 
+/** MySQL renvoie les décimaux sous forme de texte */
+const nombre = {
+  to: (valeur: number | null) => valeur,
+  from: (valeur: string | null) => (valeur === null ? null : Number(valeur)),
+};
 
 @Index("categorie_id", ["categorieId"], {})
 @Entity("produits", { schema: "gestion_stock" })
@@ -34,6 +39,21 @@ export class Produits {
 
   @Column("int", { name: "seuil_alerte" })
   seuilAlerte: number;
+
+  /** Prix proposé aux clients ; vide tant qu'il n'est pas connu */
+  @Column("decimal", { name: "prix_vente", precision: 10, scale: 2, nullable: true, transformer: nombre })
+  prixVente: number | null;
+
+  /** Dernier prix payé au fournisseur, mis à jour par les achats validés */
+  @Column("decimal", { name: "prix_achat", precision: 10, scale: 2, nullable: true, transformer: nombre })
+  prixAchat: number | null;
+
+  /** Visible par les clients dans la boutique */
+  @Column("boolean", { name: "en_vente", default: false })
+  enVente: boolean;
+
+  @Column("varchar", { name: "image_url", length: 500, nullable: true })
+  imageUrl: string | null;
 
   // @OneToMany(
   //   () => DetailsCommandes,

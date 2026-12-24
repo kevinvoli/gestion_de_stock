@@ -12,4 +12,4 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=construction --chown=node /app ./
 USER node
-CMD ["npm", "start"]
+CMD ["npx", "next", "start"]

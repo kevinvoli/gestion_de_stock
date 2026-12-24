@@ -35,7 +35,7 @@ services:
     <<: *service
     build: { context: ., dockerfile: docker/module.Dockerfile, args: { MODULE: module_gateway } }
     env_file: module_gateway/.env
-    environment: *reglages
+    environment: { <<: *reglages, HOTE_ECOUTE: 0.0.0.0 }
     ports: ["127.0.0.1:3003:3003"]
 
   module_auth:

@@ -11,6 +11,7 @@ import { CommandesService } from './commandes.service';
 @Module({
   imports: [TypeOrmModule.forFeature([Commandes, DetailsCommandes])],
   controllers: [CommandesController, DetailsCommandesController],
+  exports: [CommandesService],
   providers: [CommandesService, CaslAbilityFactory, EntityLoader],
 })
 export class CommandesModule {}

@@ -147,7 +147,8 @@ export class MouvementsStockService {
   /**
    * Crée les mouvements de la commande. Tout passe ou rien ne passe.
    * Un achat arrive « non rangé ». Une vente prend d'abord le stock non rangé, puis les rangements.
-   * Un second appel pour la même commande ne change rien.
+   * Un retour est le mouvement inverse de la commande.
+   * Un second appel identique ne change rien.
    */
   async appliquerCommande(dto: AppliquerCommandeDto) {
     const quantites = new Map<number, number>();
@@ -158,7 +159,10 @@ export class MouvementsStockService {
       const signe = dto.typeMouvement === typeMouvement.entree ? 1 : -1;
       // Verrouille d'abord les produits, pour que deux appels simultanés se suivent.
       const produits = await this.verrouillerProduits(manager, [...quantites.keys()]);
-      const deja = await manager.countBy(MouvementsStock, { commandeId: dto.commandeId });
+      const deja = await manager.countBy(MouvementsStock, {
+        commandeId: dto.commandeId,
+        typeMouvement: dto.typeMouvement,
+      });
       if (deja > 0) return [];
 
       const prelevements: { produitId: number; rangementId: number | null; quantite: number }[] = [];
@@ -182,6 +186,9 @@ export class MouvementsStockService {
           }),
         ),
       );
+      for (const { produitId, prixAchat } of dto.lignes) {
+        if (prixAchat !== undefined) await manager.update(Produits, produitId, { prixAchat });
+      }
       return alertes;
     });
     this.signalerStocksBas(alertes);

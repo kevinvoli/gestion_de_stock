@@ -10,7 +10,8 @@ async function bootstrap() {
   const origines = (process.env.FRONT_URL || 'http://localhost:3000').split(',').map((o) => o.trim());
   app.enableCors({ origin: origines, allowedHeaders: ['Content-Type', 'Authorization'] });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
-  await app.listen(PORT);
+  // Joignable seulement depuis cette machine, sauf réglage contraire (Docker)
+  await app.listen(PORT, process.env.HOTE_ECOUTE || '127.0.0.1');
   new Logger('Gateway').log(`Gateway démarrée sur http://localhost:${PORT}`);
 }
 bootstrap();

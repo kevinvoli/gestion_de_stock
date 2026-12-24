@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { CreateProduitDto } from './dto/create-produit.dto';
 import { UpdateProduitDto } from './dto/update-produit.dto';
 import { Produits } from './entities/produit.entity';
@@ -21,6 +21,15 @@ export class ProduitService {
 
   findAll() {
     return this.repository.find({ relations: { categorie: true }, order: { nom: 'ASC' } });
+  }
+
+  /** Pour les autres services : produits demandés, ou tous. */
+  lire(ids?: number[]) {
+    return this.repository.find({
+      where: ids ? { id: In(ids) } : {},
+      relations: { categorie: true },
+      order: { nom: 'ASC' },
+    });
   }
 
   async findOne(id: number) {

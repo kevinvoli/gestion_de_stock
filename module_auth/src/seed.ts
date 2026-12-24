@@ -9,7 +9,10 @@ const RESSOURCES: Record<string, string[]> = {
   ServiceStock: ['produits', 'categories', 'mouvementsstock', 'entrepots', 'rayons', 'rangements'],
   authService: ['utilisateurs', 'roles', 'permissions', 'ressources'],
   logService: ['logs', 'corbeille'],
-  ServiceCommande: ['clients', 'fournisseurs', 'commandes', 'detailscommandes'],
+  ServiceCommande: [
+    'clients', 'fournisseurs', 'commandes', 'detailscommandes', 'paiements', 'livraisons', 'campagnes', 'interactions',
+    'indicateurs',
+  ],
   ServiceNotif: ['notifications'],
 };
 

@@ -407,3 +407,180 @@ test('les longues listes se lisent par lots, sans trou ni doublon', async () => 
   assert.equal((await lire(milieu))[0].id, lot[Math.floor(lot.length / 2) + 1].id);
   assert.equal((await appel('GET', 'gateway?service=ServiceStock&module=mouvementsStock&avant=x', { token: admin })).statut, 400);
 });
+
+const clients = ressource(admin, 'ServiceCommande', 'client');
+const fournisseurs = ressource(admin, 'ServiceCommande', 'fournisseur');
+const paiements = ressource(admin, 'ServiceCommande', 'paiement');
+const livraisons = ressource(admin, 'ServiceCommande', 'livraison');
+const campagnes = ressource(admin, 'ServiceCommande', 'campagne');
+const interactions = ressource(admin, 'ServiceCommande', 'interaction');
+const jour = (decalage = 0) => {
+  const date = new Date(Date.now() + decalage * 86400000);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+};
+const nouvelleVente = async (produit, { quantite = 2, prixUnitaire = 1000, ...autres } = {}) => {
+  const client = ok(await clients.creer({ nom: `Acheteur ${suffixe}`, adresse: 'Cocody' }));
+  return ok(await commandes.creer({
+    typeCommande: 'vente', clientId: client.id, details: [{ produitId: produit.id, quantite, prixUnitaire }], ...autres,
+  }));
+};
+const valider = async (id) => ok(await commandes.modifier(id, { statut: 'validée' }));
+
+test('ventes : total avec remise et livraison, paiements partiels et remboursement', async () => {
+  const vente = await nouvelleVente(await nouveauProduit(), { canal: 'tiktok', remise: 500, fraisLivraison: 1000 });
+  assert.deepEqual([vente.canal, vente.total, vente.paye, vente.reste], ['tiktok', 2500, 0, 2500]);
+
+  const payer = (corps) => paiements.creer({ commandeId: vente.id, moyen: 'mobile money', ...corps });
+  const acompte = ok(await payer({ montant: 1000 }));
+  assert.equal((await payer({ montant: 1500.01 })).statut, 409);
+  assert.equal((await payer({ montant: 0 })).statut, 400);
+  // Deux paiements du solde en même temps : un seul passe
+  const soldes = await Promise.all([1, 2].map(() => payer({ montant: 1500 })));
+  assert.deepEqual(soldes.map((s) => s.statut).sort(), [201, 409]);
+  assert.equal(ok(await commandes.lire(vente.id)).reste, 0);
+
+  assert.equal((await commandes.modifier(vente.id, { remise: 1000 })).statut, 409);
+  assert.equal((await commandes.supprimer(vente.id)).statut, 409);
+  ok(await payer({ type: 'remboursement', montant: 2000 }));
+  assert.equal((await payer({ type: 'remboursement', montant: 501 })).statut, 409);
+  assert.equal((await paiements.supprimer(acompte.id)).statut, 409);
+
+  const abusive = await commandes.creer({
+    typeCommande: 'vente', clientId: vente.clientId, remise: 11,
+    details: [{ produitId: vente.details[0].produitId, quantite: 1, prixUnitaire: 10 }],
+  });
+  assert.equal(abusive.statut, 400);
+});
+
+test('retour : le stock est remis et la vente devient remboursable', async () => {
+  const produit = await nouveauProduit(10);
+  const vente = await nouvelleVente(produit, { quantite: 4 });
+  assert.equal((await commandes.modifier(vente.id, { statut: 'retournée' })).statut, 409);
+  await valider(vente.id);
+  ok(await paiements.creer({ commandeId: vente.id, montant: 4000, moyen: 'espèces' }));
+  assert.equal(await stock(produit.id), 6);
+  const retours = await Promise.all([1, 2].map(() => commandes.modifier(vente.id, { statut: 'retournée' })));
+  assert.deepEqual(retours.map((r) => r.statut).sort(), [200, 409]);
+  assert.equal(await stock(produit.id), 10);
+  assert.equal(ok(await commandes.lire(vente.id)).reste, -4000);
+});
+
+test('livraisons : une vente part après validation, et chaque étape est gardée', async () => {
+  const vente = await nouvelleVente(await nouveauProduit());
+  const livraison = ok(await livraisons.creer({ commandeId: vente.id, datePrevue: jour(2) }));
+  assert.deepEqual([livraison.statut, livraison.adresse, livraison.datePrevue], ['prévue', 'Cocody', jour(2)]);
+  assert.equal((await livraisons.modifier(livraison.id, { statut: 'en cours' })).statut, 409);
+  await valider(vente.id);
+  ok(await livraisons.modifier(livraison.id, { statut: 'en cours', transporteur: 'Moto' }));
+  const livree = ok(await livraisons.modifier(livraison.id, { statut: 'livrée' }));
+  assert.deepEqual(livree.evenements.map((e) => e.statut), ['prévue', 'en cours', 'livrée']);
+  assert.ok(livree.dateLivraison);
+
+  // Entrante : la marchandise d'un fournisseur peut arriver avant la validation de l'achat
+  const fournisseur = ok(await fournisseurs.creer({ nom: 'Grossiste' }));
+  const achat = ok(await commandes.creer({
+    typeCommande: 'achat', fournisseurId: fournisseur.id, canal: 'tiktok',
+    details: [{ produitId: vente.details[0].produitId, quantite: 5, prixUnitaire: 300 }],
+  }));
+  assert.equal(achat.canal, null);
+  ok(await livraisons.creer({ commandeId: achat.id, statut: 'en cours' }));
+  await valider(achat.id);
+  assert.equal(ok(await produits.lire(vente.details[0].produitId)).prixAchat, 300);
+});
+
+test('CRM : segment, relance et résumé du client', async () => {
+  const produit = await nouveauProduit(20);
+  const client = ok(await clients.creer({ nom: 'Fidèle', telephone: '00225 07-01.02 (03) 04', email: 'c@test.fr' }));
+  assert.equal(client.telephone, '+2250701020304');
+  assert.equal((await clients.creer({ nom: 'X', telephone: 'abc' })).statut, 400);
+  const segment = async () => ok(await clients.lister()).find((c) => c.id === client.id).segment;
+  assert.equal(await segment(), 'prospect');
+  for (let i = 0; i < 3; i++) await valider((await nouvelleVente(produit, { clientId: client.id })).id);
+  assert.equal(await segment(), 'fidèle');
+
+  const echange = ok(await interactions.creer({
+    clientId: client.id, type: 'appel', contenu: 'Veut du noir', dateRelance: jour(1),
+  }));
+  assert.equal(ok(await interactions.modifier(echange.id, { relanceFaite: true })).relanceFaite, true);
+  const resume = ok(await ressource(admin, 'ServiceCommande', 'resumeClient').lire(client.id));
+  assert.deepEqual(
+    [resume.totalAchats, resume.reste, resume.commandes.length, resume.interactions.length], [6000, 6000, 3, 1],
+  );
+  assert.equal((await clients.supprimer(client.id)).statut, 409);
+});
+
+test('indicateurs : ventes, marge, campagne et droit dédié', async () => {
+  const lire = async (token = admin) => appel('GET', 'indicateurs?jours=7', { token });
+  const avant = ok(await lire());
+  const produit = await nouveauProduit(10);
+  ok(await produits.modifier(produit.id, { prixAchat: 600 }));
+  const campagne = ok(await campagnes.creer({
+    nom: `Live ${suffixe}`, type: 'live', canal: 'tiktok', depense: 1000, vues: 500, dateDebut: jour(),
+  }));
+  const vente = await nouvelleVente(produit, {
+    quantite: 5, remise: 500, fraisLivraison: 700, canal: 'tiktok', campagneId: campagne.id,
+  });
+  assert.equal(ok(await lire()).actuel.ca, avant.actuel.ca);
+  await valider(vente.id);
+  const apres = ok(await lire());
+  const ecart = (cle) => Math.round((apres.actuel[cle] - avant.actuel[cle]) * 100) / 100;
+  // Livraison non comptée dans le chiffre d'affaires ; marge = 4500 - 5 x 600
+  assert.deepEqual([ecart('ca'), ecart('nombreVentes'), ecart('marge'), ecart('nouveauxClients')], [4500, 1, 1500, 1]);
+  assert.equal(Math.round(apres.impayes.montant - avant.impayes.montant), 5200);
+  const live = apres.campagnes.find((c) => c.id === campagne.id);
+  assert.deepEqual([live.ca, live.roas, live.coutParVente, live.ventesPour1000Vues], [4500, 4.5, 1000, 2]);
+  assert.equal(apres.parJour.length, 7);
+  assert.equal(apres.parJour.at(-1).jour, jour());
+  assert.ok(apres.aCommander.some((p) => p.id === produit.id));
+
+  // Le prix d'achat change ensuite : la marge de la vente passée reste la même
+  ok(await produits.modifier(produit.id, { prixAchat: 999 }));
+  assert.equal(ok(await lire()).actuel.marge, apres.actuel.marge);
+
+  const { token } = await compte('vendeur', ['read commandes']);
+  assert.equal((await lire(token)).statut, 403);
+  assert.equal((await appel('GET', 'indicateurs')).statut, 401);
+  assert.equal((await appel('GET', 'indicateurs?jours=0', { token: admin })).statut, 400);
+});
+
+test('boutique : le client commande sans compte, sans choisir son prix, et suit sa commande', async () => {
+  const cache = await nouveauProduit();
+  const produit = await nouveauProduit(3);
+  ok(await produits.modifier(produit.id, { prixVente: 2500, prixAchat: 900, enVente: true }));
+  const catalogue = ok(await appel('GET', 'boutique/produits'));
+  assert.ok(!catalogue.some((p) => p.id === cache.id));
+  const article = catalogue.find((p) => p.id === produit.id);
+  assert.deepEqual([article.prix, article.disponible], [2500, true]);
+  assert.ok(!('prixAchat' in article) && !('stockActuel' in article));
+
+  const telephone = `07${String(Date.now()).slice(-8)}`;
+  const connu = ok(await clients.creer({ nom: 'Nom du magasin', telephone: `+225${telephone}`, adresse: 'Privée' }));
+  const commander = (lignes, autres = {}) => appel('POST', 'boutique/commandes', {
+    corps: { nom: 'Awa', telephone, adresse: 'Yopougon', lignes, ...autres },
+  });
+  assert.equal((await commander([{ produitId: cache.id, quantite: 1 }])).statut, 400);
+  assert.equal((await commander([{ produitId: produit.id, quantite: 2 }, { produitId: produit.id, quantite: 2 }])).statut, 409);
+  assert.equal((await commander([{ produitId: produit.id, quantite: -1 }])).statut, 400);
+
+  const recu = ok(await commander([{ produitId: produit.id, quantite: 2, prixUnitaire: 1 }], { statut: 'validée', remise: 4999 }));
+  assert.deepEqual(Object.keys(recu), ['codeSuivi']);
+  assert.equal(await stock(produit.id), 3);
+  const commande = ok(await commandes.lister()).find((c) => c.codeSuivi === recu.codeSuivi);
+  assert.deepEqual(
+    [commande.statut, commande.canal, commande.total, commande.clientId, commande.note],
+    ['en attente', 'site', 5000, connu.id, 'Nom donné : Awa'],
+  );
+  assert.equal(ok(await clients.lire(connu.id)).adresse, 'Privée');
+
+  const suivi = await appel('GET', `boutique/suivi/${recu.codeSuivi}`);
+  assert.deepEqual([ok(suivi).total, suivi.corps.livraisons[0].statut], [5000, 'prévue']);
+  for (const secret of ['Awa', 'Nom du magasin', telephone, 'Yopougon', 'Privée']) {
+    assert.ok(!JSON.stringify(suivi.corps).includes(secret));
+  }
+  assert.equal((await appel('GET', 'boutique/suivi/AAAAAAAAAAAA')).statut, 404);
+  assert.equal((await appel('GET', 'boutique/suivi/1')).statut, 400);
+
+  // Envoi répété : la limite par adresse finit par bloquer
+  const abus = await Promise.all(Array.from({ length: 10 }, () => commander([])));
+  assert.ok(abus.some((a) => a.statut === 429));
+});

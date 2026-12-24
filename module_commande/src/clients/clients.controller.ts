@@ -35,6 +35,17 @@ export class ClientsController {
     return this.clientsService.findOne(id);
   }
 
+  /** Client avec ses commandes et ses échanges. */
+  @CheckPolicies(
+    (ability) => ability.can(Action.Read, 'clients'),
+    (ability) => ability.can(Action.Read, 'commandes'),
+    (ability) => ability.can(Action.Read, 'interactions'),
+  )
+  @MessagePattern({ cmd: 'findOne_resumeClient' })
+  resume(@Payload() id: number) {
+    return this.clientsService.resume(id);
+  }
+
   @CheckPolicies(
     (ability) => ability.can(Action.Read, 'clients'),
     (ability) => ability.can(Action.Update, 'clients'),

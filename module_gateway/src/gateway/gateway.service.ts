@@ -21,6 +21,10 @@ const SERVICE_RESTAURABLE = new Map(Object.entries({
   client: 'ServiceCommande',
   fournisseur: 'ServiceCommande',
   commande: 'ServiceCommande',
+  paiement: 'ServiceCommande',
+  livraison: 'ServiceCommande',
+  campagne: 'ServiceCommande',
+  interaction: 'ServiceCommande',
   notification: 'ServiceNotif',
 }));
 

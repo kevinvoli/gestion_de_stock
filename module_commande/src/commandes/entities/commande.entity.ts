@@ -3,6 +3,11 @@ import {
 } from 'typeorm';
 import { Clients } from 'src/clients/entities/client.entity';
 import { Fournisseurs } from 'src/fournisseurs/entities/fournisseur.entity';
+import { Campagnes } from 'src/campagnes/entities/campagne.entity';
+import { Livraisons } from 'src/livraisons/entities/livraison.entity';
+import { Paiements } from 'src/paiements/entities/paiement.entity';
+import { Canal } from '../canal';
+import { decimal } from '../montants';
 import { DetailsCommandes } from './detail-commande.entity';
 
 export enum TypeCommande {
@@ -14,6 +19,8 @@ export enum StatutCommande {
   EnAttente = 'en attente',
   Validee = 'validée',
   Annulee = 'annulée',
+  /** Marchandise revenue après validation : le stock est remis comme avant */
+  Retournee = 'retournée',
 }
 
 @Entity('commandes')
@@ -37,6 +44,31 @@ export class Commandes {
   @Column('int', { name: 'fournisseur_id', nullable: true })
   fournisseurId: number | null;
 
+  @Column('varchar', { length: 20, nullable: true })
+  canal: Canal | null;
+
+  /** Live, vidéo ou publicité qui a amené la vente */
+  @Column('int', { name: 'campagne_id', nullable: true })
+  campagneId: number | null;
+
+  @Column('decimal', { precision: 10, scale: 2, default: 0, transformer: decimal })
+  remise: number;
+
+  /** Livraison facturée au client. Ce qu'elle coûte est noté dans la livraison. */
+  @Column('decimal', { name: 'frais_livraison', precision: 10, scale: 2, default: 0, transformer: decimal })
+  fraisLivraison: number;
+
+  @Column('text', { nullable: true })
+  note: string | null;
+
+  /** Code secret donné au client pour suivre sa commande sans compte */
+  @Column('varchar', { name: 'code_suivi', length: 20, nullable: true, unique: true })
+  codeSuivi: string | null;
+
+  @ManyToOne(() => Campagnes, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'campagne_id' })
+  campagne: Campagnes | null;
+
   @ManyToOne(() => Clients, (client) => client.commandes, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'client_id' })
   client: Clients | null;
@@ -47,6 +79,12 @@ export class Commandes {
 
   @OneToMany(() => DetailsCommandes, (detail) => detail.commande)
   details: DetailsCommandes[];
+
+  @OneToMany(() => Paiements, (paiement) => paiement.commande)
+  paiements: Paiements[];
+
+  @OneToMany(() => Livraisons, (livraison) => livraison.commande)
+  livraisons: Livraisons[];
 
   @CreateDateColumn({ type: 'datetime', name: 'created_at' })
   createdAt: Date;

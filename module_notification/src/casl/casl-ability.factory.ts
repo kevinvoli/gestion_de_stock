@@ -8,6 +8,9 @@ import { getMetadataArgsStorage } from 'typeorm';
 import { Action } from './entities/permission.entity';
 import { CreatePermissionDto } from './dto/create-permission.dto';
 
+/** Droits sur des pages calculées, qui n'ont pas de table à elles */
+const RESSOURCES_SANS_TABLE = ['indicateurs'];
+
 @Injectable()
 export class CaslAbilityFactory {
   private subjects: string[];
@@ -16,7 +19,7 @@ export class CaslAbilityFactory {
     private entityLoader: EntityLoader, // Injection du loader dynamique
   ) {
     // Charge toutes les entités disponibles
-    this.subjects = this.entityLoader.getAllEntities();
+    this.subjects = [...this.entityLoader.getAllEntities(), ...RESSOURCES_SANS_TABLE];
   }
   async createForUser(permission: CreatePermissionDto[]) {
     

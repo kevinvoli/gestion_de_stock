@@ -1,4 +1,4 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, IsUrl, Max, MaxLength, Min } from 'class-validator';
 
 export class CreateProduitDto {
   @IsNotEmpty()
@@ -21,4 +21,26 @@ export class CreateProduitDto {
   @IsInt()
   @Min(0)
   seuilAlerte: number;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
+  prixVente?: number | null;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
+  prixAchat?: number | null;
+
+  /** Affiche le produit dans la boutique, s'il a un prix de vente */
+  @IsOptional()
+  @IsBoolean()
+  enVente?: boolean;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['https', 'http'], require_protocol: true })
+  @MaxLength(500)
+  imageUrl?: string | null;
 }
