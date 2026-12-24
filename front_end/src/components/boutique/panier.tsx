@@ -1,17 +1,21 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect } from "react";
+import { useCatalogue } from "./catalogue";
+import { useMemoire } from "./useMemoire";
 
 export type Article = { id: number; nom: string; prix: number; imageUrl: string | null };
-export type LignePanier = Article & { quantite: number };
+type LigneGardee = Article & { quantite: number };
+export type LignePanier = LigneGardee & { disponible: boolean };
 
-const CLE_PANIER = "boutique-panier";
 const CLE_CAMPAGNE = "boutique-campagne";
 
 type Panier = {
   /** `null` tant que le panier gardé par le navigateur n'est pas lu */
   lignes: LignePanier[] | null;
-  ajouter: (article: Article) => void;
+  nombre: number;
+  total: number;
+  ajouter: (article: Article, quantite?: number) => void;
   /** Une quantité de 0 retire l'article */
   changer: (id: number, quantite: number) => void;
   vider: () => void;
@@ -19,44 +23,40 @@ type Panier = {
 
 const Contexte = createContext<Panier | null>(null);
 
-function lire(): LignePanier[] {
-  try {
-    const lignes = JSON.parse(localStorage.getItem(CLE_PANIER) ?? "[]");
-    return Array.isArray(lignes) ? lignes : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Garde le panier dans le navigateur du client. Les prix affichés sont revérifiés par le serveur. */
+/** Garde le panier dans le navigateur du client. Le serveur revérifie les prix à la commande. */
 export function PanierProvider({ children }: { children: React.ReactNode }) {
-  const [lignes, setLignes] = useState<LignePanier[] | null>(null);
+  const { produits } = useCatalogue();
+  const [gardees, changerLignes] = useMemoire<LigneGardee>("boutique-panier");
 
   useEffect(() => {
-    setLignes(lire());
     // Le lien d'un live ou d'une publicité rattache la commande à sa campagne
     const campagne = new URLSearchParams(window.location.search).get("campagne");
     if (campagne && /^\d+$/.test(campagne)) localStorage.setItem(CLE_CAMPAGNE, campagne);
   }, []);
 
-  useEffect(() => {
-    if (lignes) localStorage.setItem(CLE_PANIER, JSON.stringify(lignes));
-  }, [lignes]);
+  // Un panier d'hier montre les prix d'aujourd'hui
+  const lignes =
+    gardees?.map((ligne) => {
+      const actuel = produits?.find((p) => p.id === ligne.id);
+      if (!actuel) return { ...ligne, disponible: !produits };
+      const { nom, prix, imageUrl, disponible } = actuel;
+      return { ...ligne, nom, prix, imageUrl, disponible };
+    }) ?? null;
 
   const panier: Panier = {
     lignes,
-    ajouter: (article) =>
-      setLignes((ls) => {
-        const actuelles = ls ?? [];
-        const deja = actuelles.some((l) => l.id === article.id);
-        return deja
-          ? actuelles.map((l) => (l.id === article.id ? { ...l, ...article, quantite: l.quantite + 1 } : l))
-          : [...actuelles, { ...article, quantite: 1 }];
-      }),
+    nombre: lignes?.reduce((somme, l) => somme + l.quantite, 0) ?? 0,
+    total: lignes?.reduce((somme, l) => somme + l.prix * l.quantite, 0) ?? 0,
+    ajouter: ({ id, nom, prix, imageUrl }, quantite = 1) =>
+      changerLignes((ls) =>
+        ls.some((l) => l.id === id)
+          ? ls.map((l) => (l.id === id ? { ...l, quantite: l.quantite + quantite } : l))
+          : [...ls, { id, nom, prix, imageUrl, quantite }],
+      ),
     changer: (id, quantite) =>
-      setLignes((ls) => (ls ?? []).flatMap((l) => (l.id !== id ? l : quantite > 0 ? { ...l, quantite } : []))),
+      changerLignes((ls) => ls.flatMap((l) => (l.id !== id ? l : quantite > 0 ? { ...l, quantite } : []))),
     vider: () => {
-      setLignes([]);
+      changerLignes(() => []);
       localStorage.removeItem(CLE_CAMPAGNE);
     },
   };

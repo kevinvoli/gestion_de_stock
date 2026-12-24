@@ -170,6 +170,13 @@ export const ECRANS: Record<string, Ecran> = {
       { nom: "seuilAlerte", libelle: "Seuil d'alerte", type: "nombre", min: 0 },
       { nom: "prixVente", libelle: "Prix de vente", type: "montant", facultatif: true },
       {
+        nom: "ancienPrix",
+        libelle: "Ancien prix",
+        type: "montant",
+        facultatif: true,
+        aide: "Pour une promotion : la boutique le montre barré s'il dépasse le prix de vente. Mettez un prix que vous avez vraiment pratiqué.",
+      },
+      {
         nom: "prixAchat",
         libelle: "Prix d'achat",
         type: "montant",

@@ -71,6 +71,11 @@ completer(
     NEXT_PUBLIC_NOM_MAGASIN: 'Notre boutique',
     NEXT_PUBLIC_DEVISE: 'FCFA',
     NEXT_PUBLIC_INDICATIF: '225',
+    // Facultatifs : liens montrés dans la boutique quand ils sont remplis
+    NEXT_PUBLIC_WHATSAPP: '',
+    NEXT_PUBLIC_TIKTOK: '',
+    NEXT_PUBLIC_FACEBOOK: '',
+    NEXT_PUBLIC_INSTAGRAM: '',
   },
   'front_end/.env',
 );

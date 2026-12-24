@@ -547,12 +547,16 @@ test('indicateurs : ventes, marge, campagne et droit dédié', async () => {
 test('boutique : le client commande sans compte, sans choisir son prix, et suit sa commande', async () => {
   const cache = await nouveauProduit();
   const produit = await nouveauProduit(3);
-  ok(await produits.modifier(produit.id, { prixVente: 2500, prixAchat: 900, enVente: true }));
+  ok(await produits.modifier(produit.id, { prixVente: 2500, ancienPrix: 3000, prixAchat: 900, enVente: true }));
   const catalogue = ok(await appel('GET', 'boutique/produits'));
   assert.ok(!catalogue.some((p) => p.id === cache.id));
   const article = catalogue.find((p) => p.id === produit.id);
-  assert.deepEqual([article.prix, article.disponible], [2500, true]);
+  assert.deepEqual([article.prix, article.ancienPrix, article.disponible], [2500, 3000, true]);
   assert.ok(!('prixAchat' in article) && !('stockActuel' in article));
+
+  // Un ancien prix plus bas que le prix actuel n'est pas une promotion
+  ok(await produits.modifier(produit.id, { ancienPrix: 2000 }));
+  assert.equal(ok(await appel('GET', 'boutique/produits')).find((p) => p.id === produit.id).ancienPrix, null);
 
   const telephone = `07${String(Date.now()).slice(-8)}`;
   const connu = ok(await clients.creer({ nom: 'Nom du magasin', telephone: `+225${telephone}`, adresse: 'Privée' }));

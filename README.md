@@ -17,7 +17,7 @@ Application web de gestion de stock en microservices : un frontend d'administrat
 - Clients : segment (prospect, récent, fidèle, inactif), échanges, relances à faire, message WhatsApp prêt à envoyer
 - Lives et campagnes : dépense, vues, ventes, retour sur dépense, lien de la boutique propre à chaque campagne
 - Indicateurs : chiffre d'affaires, marge, panier moyen, canaux, heures des commandes, livraisons réussies, retours, sommes à encaisser, produits à commander ou qui ne se vendent pas
-- Boutique pour les clients : catalogue, panier, commande sans compte et page de suivi
+- Boutique pour les clients : catégories, recherche, promotions, meilleures ventes, favoris, panier, commande sans compte et page de suivi
 - Alerte quand un produit atteint son seuil
 - Utilisateurs, rôles et permissions par ressource (lire, ajouter, modifier, supprimer)
 - Journal des actions et des appels entre services
@@ -101,11 +101,13 @@ Ne mettez jamais un fichier `.env` ni une clé secrète dans Git.
 
 Elle est à l'adresse `/boutique`. Un produit y apparaît quand « Montrer ce produit aux clients » est coché et qu'il a un prix de vente. Rien n'y est visible au départ.
 
+- Pour une promotion, remplissez « Ancien prix » dans la fiche du produit : la boutique le barre et calcule la remise. Mettez un prix réellement pratiqué avant.
+- « Meilleures ventes » classe les ventes validées des 90 derniers jours, sans montrer les quantités. La section apparaît à partir de trois produits vendus.
 - Une commande du site arrive « en attente », avec une notification et une livraison prévue. Le stock ne bouge qu'à la validation par le magasin.
 - Les prix viennent toujours du serveur. Le stock exact, les prix d'achat et les fiches clients ne sont jamais envoyés au navigateur.
 - Le client suit sa commande avec un lien secret, sans nom ni téléphone sur la page.
 
-Le nom du magasin, la monnaie et l'indicatif téléphonique se règlent dans `front_end/.env` : `NEXT_PUBLIC_NOM_MAGASIN`, `NEXT_PUBLIC_DEVISE`, `NEXT_PUBLIC_INDICATIF`. Relancez le frontend après un changement.
+Le nom du magasin, la monnaie et l'indicatif téléphonique se règlent dans `front_end/.env` : `NEXT_PUBLIC_NOM_MAGASIN`, `NEXT_PUBLIC_DEVISE`, `NEXT_PUBLIC_INDICATIF`. Les liens vers le magasin sont facultatifs et restent cachés tant qu'ils sont vides : `NEXT_PUBLIC_WHATSAPP` (numéro), `NEXT_PUBLIC_TIKTOK`, `NEXT_PUBLIC_FACEBOOK`, `NEXT_PUBLIC_INSTAGRAM` (adresses en `https://`). Après un changement, relancez `npm run build` dans `front_end`, puis l'application.
 
 L'application n'écoute que sur la machine où elle tourne : ni les autres appareils du réseau ni internet ne peuvent l'ouvrir. Avant de la mettre en ligne, il faut un hébergement, un nom de domaine en HTTPS et une limite des essais de connexion (voir [DECISIONS.md](DECISIONS.md)). Derrière un proxy, réglez aussi `trust proxy` dans la gateway, sinon la limite de commandes par adresse compte tous les clients ensemble.
 

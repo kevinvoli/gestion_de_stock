@@ -12,6 +12,9 @@ import { LivraisonsService } from 'src/livraisons/livraisons.service';
 import { appelerService } from 'src/utils/appel-service';
 import { CommandeBoutiqueDto } from './dto/commande-boutique.dto';
 
+const JOURS_MEILLEURES_VENTES = 90;
+const NOMBRE_MEILLEURES_VENTES = 12;
+
 /** Ce que les clients peuvent voir et faire sans compte. */
 @Injectable()
 export class BoutiqueService {
@@ -26,18 +29,32 @@ export class BoutiqueService {
 
   /** Produits en vente qui ont un prix. Le stock exact et le prix d'achat restent privés. */
   async produits() {
-    const produits = await lireProduits();
+    const [produits, meilleuresVentes] = await Promise.all([lireProduits(), this.meilleuresVentes()]);
     return [...produits.values()]
       .filter((p) => p.enVente && p.prixVente !== null)
-      .map(({ id, nom, description, categorie, prixVente, imageUrl, stockActuel }) => ({
+      .map(({ id, nom, description, categorie, prixVente, ancienPrix, imageUrl, stockActuel }) => ({
         id,
         nom,
         description,
         categorie: categorie?.nom ?? null,
         prix: prixVente,
+        ancienPrix: ancienPrix !== null && ancienPrix > prixVente ? ancienPrix : null,
+        /** 1 pour le plus vendu ; les quantités vendues restent privées */
+        rangVente: meilleuresVentes.get(id) ?? null,
         imageUrl,
         disponible: stockActuel > 0,
       }));
+  }
+
+  /** Rang des produits les plus vendus ces derniers mois, par identifiant */
+  private async meilleuresVentes() {
+    const lignes: { id: number }[] = await this.dataSource.query(
+      `SELECT d.produit_id AS id FROM commandes c JOIN details_commandes d ON d.commande_id = c.id
+       WHERE c.type_commande = 'vente' AND c.statut = 'validée' AND c.date >= NOW() - INTERVAL ? DAY
+       GROUP BY d.produit_id ORDER BY SUM(d.quantite) DESC, d.produit_id LIMIT ${NOMBRE_MEILLEURES_VENTES}`,
+      [JOURS_MEILLEURES_VENTES],
+    );
+    return new Map(lignes.map(({ id }, i) => [id, i + 1]));
   }
 
   /** La commande arrive « en attente » : le magasin la confirme avant que le stock ne bouge. */

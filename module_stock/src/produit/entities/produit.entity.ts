@@ -44,6 +44,10 @@ export class Produits {
   @Column("decimal", { name: "prix_vente", precision: 10, scale: 2, nullable: true, transformer: nombre })
   prixVente: number | null;
 
+  /** Prix d'avant la promotion, barré dans la boutique s'il dépasse le prix de vente */
+  @Column("decimal", { name: "ancien_prix", precision: 10, scale: 2, nullable: true, transformer: nombre })
+  ancienPrix: number | null;
+
   /** Dernier prix payé au fournisseur, mis à jour par les achats validés */
   @Column("decimal", { name: "prix_achat", precision: 10, scale: 2, nullable: true, transformer: nombre })
   prixAchat: number | null;

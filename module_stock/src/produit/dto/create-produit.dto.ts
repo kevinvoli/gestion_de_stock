@@ -32,6 +32,12 @@ export class CreateProduitDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(99999999.99)
+  ancienPrix?: number | null;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
   prixAchat?: number | null;
 
   /** Affiche le produit dans la boutique, s'il a un prix de vente */

@@ -9,6 +9,7 @@ export interface ProduitStock {
   stockActuel: number;
   seuilAlerte: number;
   prixVente: number | null;
+  ancienPrix: number | null;
   prixAchat: number | null;
   enVente: boolean;
   imageUrl: string | null;

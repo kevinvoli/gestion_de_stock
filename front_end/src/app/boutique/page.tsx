@@ -1,123 +1,124 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import CarteProduit from "@/components/boutique/CarteProduit";
+import { baisse, lienCategorie, useCatalogue, type Produit } from "@/components/boutique/catalogue";
+import ChercherCommande from "@/components/boutique/ChercherCommande";
+import Engagements from "@/components/boutique/Engagements";
+import Icone from "@/components/boutique/Icone";
 import Photo from "@/components/boutique/Photo";
-import { usePanier } from "@/components/boutique/panier";
-import { messageErreur } from "@/hooks/useApi";
-import { appelerApi } from "@/lib/api";
-import { formaterMontant } from "@/lib/magasin";
+import Vide from "@/components/boutique/Vide";
+import Vitrine from "@/components/boutique/Vitrine";
+import { NOM_MAGASIN } from "@/lib/magasin";
 
-type Produit = {
-  id: number;
-  nom: string;
-  description: string | null;
-  categorie: string | null;
-  prix: number;
-  imageUrl: string | null;
-  disponible: boolean;
-};
+const PAR_SECTION = 6;
 
-const PAR_PAGE = 24;
-
-function Carte({ produit }: { produit: Produit }) {
-  const { lignes, ajouter, changer } = usePanier();
-  const { id, nom, description, prix, imageUrl, disponible } = produit;
-  const quantite = lignes?.find((l) => l.id === id)?.quantite ?? 0;
+function Section({ titre, lien, produits }: { titre: string; lien?: string; produits: Produit[] }) {
   return (
-    <article className={`b-carte ${disponible ? "" : "b-epuisee"}`}>
-      <Photo nom={nom} imageUrl={imageUrl} />
-      <h2>{nom}</h2>
-      {description && <p>{description}</p>}
-      <div className="b-achat">
-        <strong>{formaterMontant(prix)}</strong>
-        {!disponible ? (
-          <span>Épuisé</span>
-        ) : quantite === 0 ? (
-          <button type="button" aria-label={`Ajouter ${nom} au panier`} onClick={() => ajouter({ id, nom, prix, imageUrl })}>
-            Ajouter
-          </button>
-        ) : (
-          <span className="b-quantite">
-            <button type="button" aria-label={`Retirer un ${nom}`} onClick={() => changer(id, quantite - 1)}>
-              −
-            </button>
-            <output>{quantite}</output>
-            <button type="button" aria-label={`Ajouter un ${nom}`} onClick={() => changer(id, quantite + 1)}>
-              +
-            </button>
-          </span>
-        )}
+    <section>
+      <div className="b-section-tete">
+        <h2>{titre}</h2>
+        {lien && <Link href={lien}>Tout voir</Link>}
       </div>
-    </article>
+      <div className="b-grille b-defile">
+        {produits.map((produit) => (
+          <CarteProduit key={produit.id} produit={produit} />
+        ))}
+      </div>
+    </section>
   );
 }
 
-export default function Catalogue() {
-  const [produits, setProduits] = useState<Produit[] | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [recherche, setRecherche] = useState("");
-  const [categorie, setCategorie] = useState("");
-  const [visibles, setVisibles] = useState(PAR_PAGE);
+export default function Accueil() {
+  const { produits, erreur, categories } = useCatalogue();
+  if (erreur) return <Vide titre="La boutique ne répond pas" texte={erreur} lien="/boutique" action="Réessayer" alerte />;
+  if (!produits) return <p className="b-attente">Chargement…</p>;
+  if (produits.length === 0) {
+    return <Vide titre="Bientôt ici" texte="Aucun produit en vente pour le moment. Revenez bientôt." lien="/boutique/suivi" action="Suivre une commande" />;
+  }
 
-  useEffect(() => {
-    appelerApi<Produit[]>("boutique/produits")
-      .then(setProduits)
-      .catch((e) => setErreur(messageErreur(e)));
-  }, []);
-
-  const categories = useMemo(() => [...new Set((produits ?? []).flatMap((p) => p.categorie ?? []))].sort(), [produits]);
-  const mots = recherche.trim().toLowerCase();
-  const trouves = (produits ?? [])
-    .filter((p) => (!categorie || p.categorie === categorie) && `${p.nom} ${p.description ?? ""}`.toLowerCase().includes(mots))
-    // Les produits épuisés restent visibles, à la fin
-    .sort((a, b) => Number(b.disponible) - Number(a.disponible));
-
-  if (erreur) return <p role="alert">La boutique ne répond pas. Réessayez dans un instant. ({erreur})</p>;
-  if (!produits) return <p>Chargement…</p>;
-  if (produits.length === 0) return <p>Aucun produit en vente pour le moment. Revenez bientôt.</p>;
-
+  const disponibles = produits.filter((p) => p.disponible);
+  const promotions = disponibles.filter((p) => p.ancienPrix).sort((a, b) => baisse(b) - baisse(a));
+  const vedettes = disponibles.filter((p) => p.rangVente).sort((a, b) => a.rangVente! - b.rangVente!);
+  const vitrine = [...promotions, ...vedettes, ...produits.filter((p) => !p.ancienPrix && !p.rangVente)];
   return (
     <>
-      <div className="b-filtres">
-        <input
-          type="search"
-          placeholder="Chercher un produit"
-          aria-label="Chercher un produit"
-          value={recherche}
-          onChange={(e) => {
-            setRecherche(e.target.value);
-            setVisibles(PAR_PAGE);
-          }}
-        />
-        {categories.length > 1 && (
-          <div className="b-categories" role="group" aria-label="Catégories">
-            {["", ...categories].map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={categorie === c}
-                onClick={() => {
-                  setCategorie(c);
-                  setVisibles(PAR_PAGE);
-                }}
-              >
-                {c || "Tout"}
-              </button>
-            ))}
+      <section className="b-banniere b-banniere-accueil">
+        <div>
+          <p className="b-accroche">Choisissez. Commandez. Recevez.</p>
+          <h1>
+            Vos achats <em>livrés chez vous</em>
+          </h1>
+          <p>Commandez sans créer de compte. {NOM_MAGASIN} vous contacte pour confirmer avant de livrer.</p>
+          <div className="b-actions">
+            <Link href="/boutique/produits" className="b-bouton">
+              Voir les produits
+              <Icone nom="fleche" />
+            </Link>
+            <Link href="/boutique/suivi" className="b-bouton b-bouton-clair">
+              Suivre ma commande
+            </Link>
           </div>
+        </div>
+        <Vitrine produits={vitrine} />
+        {promotions.length > 0 && (
+          <Link href="/boutique/produits?promotions=1" className="b-macaron">
+            Jusqu&apos;à <strong>−{baisse(promotions[0])} %</strong>
+          </Link>
         )}
-      </div>
-      {trouves.length === 0 && <p>Aucun produit ne correspond à votre recherche.</p>}
-      <div className="b-grille">
-        {trouves.slice(0, visibles).map((produit) => (
-          <Carte key={produit.id} produit={produit} />
-        ))}
-      </div>
-      {trouves.length > visibles && (
-        <button type="button" className="b-plus" onClick={() => setVisibles(visibles + PAR_PAGE)}>
-          Voir plus de produits
-        </button>
+      </section>
+
+      {categories.length > 1 && (
+        <section aria-label="Catégories">
+          <ul className="b-cartes-categories b-defile">
+            {categories.map((categorie) => {
+              const articles = produits.filter((p) => p.categorie === categorie);
+              const vitrine = articles.find((p) => p.imageUrl) ?? articles[0];
+              return (
+                <li key={categorie}>
+                  <Link href={lienCategorie(categorie)}>
+                    <Photo nom={vitrine.nom} imageUrl={vitrine.imageUrl} />
+                    <span>
+                      <strong>{categorie}</strong>
+                      {articles.length} produit{articles.length > 1 && "s"}
+                    </span>
+                    <Icone nom="fleche" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
+
+      {vedettes.length > 2 && <Section titre="Meilleures ventes" produits={vedettes.slice(0, PAR_SECTION)} />}
+      <Section titre="Nouveautés" lien="/boutique/produits" produits={produits.slice(0, PAR_SECTION)} />
+      <Engagements />
+
+      <div className="b-duo">
+        {promotions.length > 0 && (
+          <section className="b-promo">
+            <span className="b-pastille">
+              <Icone nom="cadeau" />
+            </span>
+            <div>
+              <h2>Les promotions du moment</h2>
+              <p>
+                {promotions.length} produit{promotions.length > 1 && "s"} à prix réduit.
+              </p>
+              <Link href="/boutique/produits?promotions=1" className="b-bouton b-bouton-clair">
+                En profiter
+                <Icone nom="fleche" />
+              </Link>
+            </div>
+          </section>
+        )}
+        <section className="b-encart">
+          <h2>Où en est votre commande ?</h2>
+          <p>Collez le code ou le lien reçu en commandant.</p>
+          <ChercherCommande />
+        </section>
+      </div>
     </>
   );
 }

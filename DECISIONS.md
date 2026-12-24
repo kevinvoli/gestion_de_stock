@@ -46,3 +46,14 @@ Mesures faites sur une base d'essai avec 5 000 produits, 50 000 mouvements, 10 0
 | Paiement en ligne (mobile money, carte) | Il faut un contrat avec un prestataire et l'application en ligne | **Reportée** jusqu'à la mise en ligne |
 | Récupérer les vues et ventes directement dans TikTok | Il faut un compte professionnel et une autorisation de TikTok. La saisie du nombre de vues suffit aux calculs | **Reportée** |
 | Envoyer des messages automatiques aux clients | Écrire en votre nom reste votre décision. Le message WhatsApp est préparé, vous l'envoyez | **Écartée** |
+
+### Boutique refaite d'après la maquette
+
+| Idée | Épreuve | Résultat |
+| --- | --- | --- |
+| Reprendre les couleurs, la mise en page et les étapes de la maquette | But : mêmes pages (accueil, liste, fiche, panier, commande, confirmation), utilisables de 390 à 1 280 px de large, sans rien changer aux écrans de gestion | **Adoptée** |
+| Prix barré et page des promotions | La maquette en montre, mais aucun ancien prix n'existait. But : un ancien prix plus bas que le prix actuel ne crée pas de fausse promotion | **Adoptée** |
+| Produits tendance | But : un classement tiré des ventes validées, sans donner les quantités aux clients | **Adoptée** |
+| Notes, avis, nombre de « j'aime », garantie, retours sous 30 jours, livraison gratuite | Rien dans la base ne les justifie : ce serait mentir aux clients | **Écartée** tant que le magasin ne les propose pas vraiment |
+| Lettre d'information et paiement par carte | Il faut un service d'envoi et un prestataire de paiement | **Reportée** jusqu'à la mise en ligne |
+| Images de la maquette | Origine et droits inconnus, et le dépôt est public | **Écartée** : la boutique montre les photos des produits |
