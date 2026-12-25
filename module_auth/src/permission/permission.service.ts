@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { reserverALaPrincipale } from 'src/database/boutiques';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
 import { CreatePermissionDto } from './dto/create-permission.dto';
@@ -13,6 +14,7 @@ export class PermissionService {
   ) {}
 
   async create({ nom, action, module }: CreatePermissionDto) {
+    reserverALaPrincipale();
     await this.verifierUnique(module, action);
     return this.repository.save(
       this.repository.create({ nom: nom || `${action} ${module}`, action, module }),
@@ -30,6 +32,7 @@ export class PermissionService {
   }
 
   async update(id: number, { nom, action, module }: UpdatePermissionDto) {
+    reserverALaPrincipale();
     const permission = await this.findOne(id);
     await this.verifierUnique(module ?? permission.module, action ?? permission.action, id);
     await this.repository.save({ id, nom, action, module });
@@ -37,6 +40,7 @@ export class PermissionService {
   }
 
   async remove(id: number) {
+    reserverALaPrincipale();
     await this.findOne(id);
     await this.repository.delete(id);
     return true;

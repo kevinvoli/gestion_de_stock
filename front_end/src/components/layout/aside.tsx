@@ -4,16 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useState } from "react";
-import { ECRANS, MENU } from "@/lib/ecrans";
-
-const titreEcran = (cle: string) => ECRANS[cle]?.titre ?? "Journal des services";
+import { menuPour, titreEcran } from "@/lib/ecrans";
+import type { Magasin } from "@/lib/magasin";
 
 const PAGES = [
-  { cle: "dashboard", titre: "Tableau de bord", icone: "dashboard" },
+  { cle: "dashboard", titre: "Accueil", icone: "dashboard" },
   { cle: "indicateurs", titre: "Indicateurs", icone: "line-chart" },
 ];
 
-export default function Aside({ onNavigation }: { onNavigation: () => void }) {
+export default function Aside({ magasin }: { magasin: Magasin }) {
   const { data: session } = useSession();
   const chemin = usePathname();
   const actif = (cle: string) => chemin === `/${cle}` || chemin.startsWith(`/${cle}/`);
@@ -35,12 +34,12 @@ export default function Aside({ onNavigation }: { onNavigation: () => void }) {
         <ul className="sidebar-menu">
           {PAGES.map(({ cle, titre, icone }) => (
             <li key={cle} className={actif(cle) ? "active" : ""}>
-              <Link href={`/${cle}`} onClick={onNavigation}>
+              <Link href={`/${cle}`}>
                 <i className={`fa fa-${icone}`} /> <span>{titre}</span>
               </Link>
             </li>
           ))}
-          {MENU.map(({ titre, icone, ecrans }) => {
+          {menuPour(session?.boutique.id).map(({ titre, icone, ecrans }) => {
             const ouvert = choix[titre] ?? ecrans.some(actif);
             return (
               <li key={titre} className={`treeview ${ouvert ? "active" : ""}`}>
@@ -58,7 +57,7 @@ export default function Aside({ onNavigation }: { onNavigation: () => void }) {
                 <ul className="treeview-menu" style={{ display: ouvert ? "block" : undefined }}>
                   {ecrans.map((cle) => (
                     <li key={cle} className={actif(cle) ? "active" : ""}>
-                      <Link href={`/${cle}`} onClick={onNavigation}>
+                      <Link href={`/${cle}`}>
                         <i className="fa fa-circle-o" /> {titreEcran(cle)}
                       </Link>
                     </li>
@@ -68,8 +67,8 @@ export default function Aside({ onNavigation }: { onNavigation: () => void }) {
             );
           })}
           <li>
-            <Link href="/boutique" target="_blank">
-              <i className="fa fa-external-link" /> <span>Voir la boutique</span>
+            <Link href={magasin.lien()} target="_blank">
+              <i className="fa fa-external-link" /> <span>Voir le site des clients</span>
             </Link>
           </li>
         </ul>

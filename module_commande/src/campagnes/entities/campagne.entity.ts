@@ -1,6 +1,7 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { Canal } from 'src/commandes/canal';
 import { decimal } from 'src/commandes/montants';
+import { ParBoutique } from 'src/database/boutiques';
 
 export enum TypeCampagne {
   Live = 'live',
@@ -12,7 +13,7 @@ export enum TypeCampagne {
 
 /** Live, vidéo, publicité… dont on veut mesurer les ventes. */
 @Entity('campagnes')
-export class Campagnes {
+export class Campagnes extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

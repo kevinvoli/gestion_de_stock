@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { dansMaBoutique } from 'src/database/boutiques';
 import { arrondir } from 'src/commandes/montants';
 import { lireProduits } from 'src/commandes/produits';
 
@@ -8,14 +9,14 @@ import { lireProduits } from 'src/commandes/produits';
  * Une ligne par vente validée : montant hors livraison, coût d'achat connu et montant de ces mêmes lignes.
  * La remise est répartie entre les lignes selon leur prix.
  */
-const VENTES = `
+const ventesValidees = () => `
   SELECT c.id, c.date, c.created_at, c.canal, c.campagne_id, c.client_id, c.frais_livraison,
     SUM(d.quantite * d.prix_unitaire) - c.remise AS montant,
     SUM(d.quantite * d.cout_unitaire) AS cout,
     SUM(IF(d.cout_unitaire IS NULL, 0, d.quantite * d.prix_unitaire))
       * (1 - c.remise / NULLIF(SUM(d.quantite * d.prix_unitaire), 0)) AS montant_au_cout_connu
   FROM commandes c JOIN details_commandes d ON d.commande_id = c.id
-  WHERE c.type_commande = 'vente' AND c.statut = 'validée'
+  WHERE ${dansMaBoutique('c')} AND c.type_commande = 'vente' AND c.statut = 'validée'
   GROUP BY c.id`;
 
 const JOURS_REAPPROVISIONNEMENT = 14;
@@ -57,13 +58,13 @@ export class IndicateursService {
       this.periode(avant, debut),
       this.parJour(debut, fin),
       this.lire(
-        `SELECT v.canal, COUNT(*) AS nombre, SUM(v.montant) AS ca FROM (${VENTES}) v
+        `SELECT v.canal, COUNT(*) AS nombre, SUM(v.montant) AS ca FROM (${ventesValidees()}) v
          WHERE v.date >= ? AND v.date < ? GROUP BY v.canal ORDER BY ca DESC`,
         [debut, fin],
       ),
       this.lire(
         `SELECT HOUR(c.created_at) AS heure, COUNT(*) AS nombre FROM commandes c
-         WHERE c.type_commande = 'vente' AND c.statut <> 'annulée' AND c.created_at >= ? AND c.created_at < ?
+         WHERE ${dansMaBoutique('c')} AND c.type_commande = 'vente' AND c.statut <> 'annulée' AND c.created_at >= ? AND c.created_at < ?
          GROUP BY heure`,
         [debut, fin],
       ),
@@ -101,20 +102,20 @@ export class IndicateursService {
       this.lire(
         `SELECT COUNT(*) AS nombre, SUM(v.montant) AS ca, SUM(v.cout) AS cout,
            SUM(v.montant_au_cout_connu) AS caAuCoutConnu
-         FROM (${VENTES}) v WHERE v.date >= ? AND v.date < ?`,
+         FROM (${ventesValidees()}) v WHERE v.date >= ? AND v.date < ?`,
         dates,
       ),
       this.lire(
         `SELECT COUNT(*) AS total, SUM(statut = 'annulée') AS annulees, SUM(statut = 'retournée') AS retournees,
            SUM(statut IN ('validée', 'retournée')) AS validees
-         FROM commandes WHERE type_commande = 'vente' AND date >= ? AND date < ?`,
+         FROM commandes WHERE ${dansMaBoutique()} AND type_commande = 'vente' AND date >= ? AND date < ?`,
         dates,
       ),
       // Un client est nouveau si sa première vente validée est dans la période
       this.lire(
         `SELECT COUNT(*) AS acheteurs, SUM(premiere >= ?) AS nouveaux FROM (
            SELECT client_id, MIN(date) AS premiere, SUM(date >= ? AND date < ?) AS achats
-           FROM commandes WHERE type_commande = 'vente' AND statut = 'validée' AND date < ? GROUP BY client_id
+           FROM commandes WHERE ${dansMaBoutique()} AND type_commande = 'vente' AND statut = 'validée' AND date < ? GROUP BY client_id
          ) c WHERE achats > 0`,
         [debut, debut, fin, fin],
       ),
@@ -122,7 +123,7 @@ export class IndicateursService {
         `SELECT SUM(l.statut = 'livrée') AS livrees, SUM(l.statut = 'échouée') AS echouees, SUM(l.cout) AS cout,
            AVG(IF(l.statut = 'livrée', TIMESTAMPDIFF(HOUR, l.created_at, l.date_livraison), NULL)) AS heures
          FROM livraisons l JOIN commandes c ON c.id = l.commande_id
-         WHERE c.type_commande = 'vente' AND l.created_at >= ? AND l.created_at < ?`,
+         WHERE ${dansMaBoutique('c')} AND c.type_commande = 'vente' AND l.created_at >= ? AND l.created_at < ?`,
         dates,
       ),
     ]);
@@ -158,7 +159,7 @@ export class IndicateursService {
   /** Tous les jours de la période, y compris ceux sans vente. */
   private async parJour(debut: Date, fin: Date) {
     const lignes = await this.lire(
-      `SELECT DATE_FORMAT(v.date, '%Y-%m-%d') AS jour, COUNT(*) AS nombre, SUM(v.montant) AS ca FROM (${VENTES}) v
+      `SELECT DATE_FORMAT(v.date, '%Y-%m-%d') AS jour, COUNT(*) AS nombre, SUM(v.montant) AS ca FROM (${ventesValidees()}) v
        WHERE v.date >= ? AND v.date < ? GROUP BY jour`,
       [debut, fin],
     );
@@ -177,7 +178,7 @@ export class IndicateursService {
       this.lire(
         `SELECT d.produit_id AS produitId, SUM(d.quantite) AS quantite, SUM(d.quantite * d.prix_unitaire) AS ca
          FROM details_commandes d JOIN commandes c ON c.id = d.commande_id
-         WHERE c.type_commande = 'vente' AND c.statut = 'validée' AND c.date >= ? AND c.date < ?
+         WHERE ${dansMaBoutique('c')} AND c.type_commande = 'vente' AND c.statut = 'validée' AND c.date >= ? AND c.date < ?
          GROUP BY d.produit_id`,
         [debut, fin],
       ),
@@ -222,8 +223,8 @@ export class IndicateursService {
     const lignes = await this.lire(
       `SELECT k.id, k.nom, k.type, k.canal, k.depense, k.vues, COUNT(v.id) AS nombre, SUM(v.montant) AS ca,
          COALESCE(k.date_fin, k.date_debut) AS fin, MAX(v.date) AS derniereVente
-       FROM campagnes k LEFT JOIN (${VENTES}) v ON v.campagne_id = k.id
-       WHERE k.date_debut < ?
+       FROM campagnes k LEFT JOIN (${ventesValidees()}) v ON v.campagne_id = k.id
+       WHERE ${dansMaBoutique('k')} AND k.date_debut < ?
        GROUP BY k.id
        HAVING fin >= ? OR derniereVente >= ?
        ORDER BY ca DESC, k.id DESC LIMIT 20`,
@@ -252,7 +253,7 @@ export class IndicateursService {
          SELECT v.montant + v.frais_livraison - COALESCE((
            SELECT SUM(IF(p.type = 'remboursement', -p.montant, p.montant)) FROM paiements p WHERE p.commande_id = v.id
          ), 0) AS reste
-         FROM (${VENTES}) v
+         FROM (${ventesValidees()}) v
        ) r WHERE reste > 0`,
     );
     return { nombre: Number(ligne.nombre), montant: nombre(ligne.montant) };
@@ -263,7 +264,7 @@ export class IndicateursService {
       `SELECT SUM(c.type_commande = 'vente') AS sortantes, SUM(c.type_commande = 'achat') AS entrantes,
          SUM(l.date_prevue < ?) AS enRetard
        FROM livraisons l JOIN commandes c ON c.id = l.commande_id
-       WHERE l.statut IN ('prévue', 'en cours') AND c.statut <> 'annulée'`,
+       WHERE ${dansMaBoutique('l')} AND l.statut IN ('prévue', 'en cours') AND c.statut <> 'annulée'`,
       [jourLocal(aujourdhui)],
     );
     return {

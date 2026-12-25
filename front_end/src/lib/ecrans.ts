@@ -17,7 +17,7 @@ export type Colonne<T> = {
 export type Champ = {
   nom: string;
   libelle: string;
-  type?: "texte" | "long" | "nombre" | "montant" | "ouinon" | "email" | "telephone" | "url" | "motdepasse" | "date";
+  type?: "texte" | "long" | "nombre" | "montant" | "ouinon" | "email" | "telephone" | "url" | "motdepasse" | "date" | "photo";
   /** Liste de choix fixes */
   options?: { valeur: string; libelle: string }[];
   /** Liste des lignes d'un autre écran ; la valeur envoyée est l'identifiant */
@@ -28,6 +28,8 @@ export type Champ = {
   min?: number;
   max?: number;
   creationSeulement?: boolean;
+  /** Rangé sous « Plus de détails », fermé sur téléphone */
+  secondaire?: boolean;
   /** Valeur proposée à l'ajout */
   defaut?: string;
   aide?: string;
@@ -48,8 +50,9 @@ export type Ecran<T = Ligne> = {
   titre: string;
   service: string;
   module: string;
-  /** Nom d'une ligne, pour les listes de choix et les confirmations */
+  /** Nom d'une ligne, pour les listes de choix, les confirmations et le titre des fiches sur téléphone */
   nomLigne: (ligne: T) => string;
+  photo?: (ligne: T) => string | null;
   colonnes: Colonne<T>[];
   /** Sans champs, l'écran est en lecture seule */
   champs?: Champ[];
@@ -116,7 +119,7 @@ const fournisseurs = ecran<E.Tiers>({
 });
 
 // Les utilisateurs, rôles, permissions et ressources se recréent à la main
-const RESTAURABLES = [
+export const RESTAURABLES = [
   "produit", "categorie", "entrepot", "rayon", "rangement", "mouvementsStock", "client", "fournisseur", "commande", "paiement",
   "livraison", "campagne", "interaction", "notification",
 ];
@@ -142,6 +145,7 @@ export const ECRANS: Record<string, Ecran> = {
     service: "ServiceStock",
     module: "produit",
     nomLigne: (l) => l.nom,
+    photo: (l) => l.imageUrl,
     colonnes: [
       { titre: "Nom", valeur: (l) => l.nom },
       { titre: "Description", valeur: (l) => l.description },
@@ -156,24 +160,35 @@ export const ECRANS: Record<string, Ecran> = {
       { titre: "Boutique", valeur: (l) => l.enVente && (l.prixVente === null ? "Prix manquant" : "En vente"), couleur: couleurBoutique },
     ],
     champs: [
+      { nom: "imageUrl", libelle: "Photo", type: "photo", facultatif: true },
       NOM,
-      DESCRIPTION,
-      { nom: "categorieId", libelle: "Catégorie", relation: "Stock/categories_produits" },
+      { nom: "prixVente", libelle: "Prix de vente", type: "montant", facultatif: true },
       {
         nom: "stockActuel",
-        libelle: "Stock de départ",
+        libelle: "Combien en avez-vous ?",
         type: "nombre",
         min: 0,
         creationSeulement: true,
         aide: "Ensuite, le stock change avec les mouvements et les commandes validées.",
       },
-      { nom: "seuilAlerte", libelle: "Seuil d'alerte", type: "nombre", min: 0 },
-      { nom: "prixVente", libelle: "Prix de vente", type: "montant", facultatif: true },
+      { nom: "enVente", libelle: "Montrer ce produit aux clients dans la boutique", type: "ouinon", defaut: "true" },
+      { ...DESCRIPTION, secondaire: true },
+      { nom: "categorieId", libelle: "Catégorie", relation: "Stock/categories_produits", facultatif: true, vide: "Aucune", secondaire: true },
+      {
+        nom: "seuilAlerte",
+        libelle: "Seuil d'alerte",
+        type: "nombre",
+        min: 0,
+        defaut: "1",
+        secondaire: true,
+        aide: "Vous êtes prévenu quand il en reste ce nombre ou moins.",
+      },
       {
         nom: "ancienPrix",
         libelle: "Ancien prix",
         type: "montant",
         facultatif: true,
+        secondaire: true,
         aide: "Pour une promotion : la boutique le montre barré s'il dépasse le prix de vente. Mettez un prix que vous avez vraiment pratiqué.",
       },
       {
@@ -181,10 +196,9 @@ export const ECRANS: Record<string, Ecran> = {
         libelle: "Prix d'achat",
         type: "montant",
         facultatif: true,
+        secondaire: true,
         aide: "Sert à calculer la marge. Mis à jour par chaque achat validé.",
       },
-      { nom: "enVente", libelle: "Montrer ce produit aux clients dans la boutique", type: "ouinon" },
-      { nom: "imageUrl", libelle: "Adresse de la photo", type: "url", max: 500, facultatif: true, aide: "Lien vers une image, en https://" },
     ],
   }),
   "Stock/categories_produits": ecran<E.Categorie>({
@@ -547,12 +561,12 @@ export const ECRANS: Record<string, Ecran> = {
     nomLigne: (l) => l.name,
     colonnes: [
       { titre: "Nom", valeur: (l) => l.name },
-      { titre: "Email", valeur: (l) => l.email },
+      { titre: "Email ou téléphone", valeur: (l) => l.email },
       { titre: "Rôle", valeur: (l) => l.role?.nom ?? "Aucun", couleur: (l) => (l.role ? undefined : "warning") },
     ],
     champs: [
       { nom: "name", libelle: "Nom", min: 3, max: 100 },
-      { nom: "email", libelle: "Email", type: "email", max: 100 },
+      { nom: "email", libelle: "Email ou téléphone", max: 100, aide: "Sert à se connecter." },
       { nom: "password", libelle: "Mot de passe", type: "motdepasse", min: 8, max: 72 },
       { nom: "roleId", libelle: "Rôle", relation: "administration/role", facultatif: true },
     ],
@@ -653,7 +667,15 @@ export const relanceAFaire = (l: E.Interaction) => !!l.dateRelance && !l.relance
 /** Nombre de lignes que l'API donne au plus pour un écran `parLots`. */
 export const TAILLE_LOT = 1000;
 
-export const MENU = [
+/** Pages du menu qui ont leur propre code, hors ECRANS */
+const AUTRES_PAGES: Record<string, string> = {
+  "ma-boutique": "Ma boutique",
+  "administration/boutiques": "Boutiques",
+  "logs/journals": "Journal des services",
+};
+export const titreEcran = (cle: string) => ECRANS[cle]?.titre ?? AUTRES_PAGES[cle];
+
+const MENU = [
   {
     titre: "Stock",
     icone: "cubes",
@@ -673,10 +695,21 @@ export const MENU = [
   {
     titre: "Administration",
     icone: "users",
-    ecrans: ["administration/users", "administration/role", "administration/permission", "administration/ressource"],
+    ecrans: ["ma-boutique", "administration/boutiques", "administration/users", "administration/role", "administration/permission", "administration/ressource"],
   },
   { titre: "Journaux", icone: "history", ecrans: ["logs/userLogs", "logs/journals", "logs/corbeille"] },
 ];
+
+/** La boutique principale gère les autres, et la liste des droits commune à toutes. */
+export const BOUTIQUE_PRINCIPALE = 1;
+const RESERVES = ["administration/boutiques", "administration/permission", "administration/ressource"];
+
+/** Menu d'un compte, selon sa boutique */
+export const menuPour = (boutiqueId: number | undefined) =>
+  MENU.map((groupe) => ({
+    ...groupe,
+    ecrans: groupe.ecrans.filter((cle) => boutiqueId === BOUTIQUE_PRINCIPALE || !RESERVES.includes(cle)),
+  }));
 
 /** Adresse dans la gateway d'un écran, ou d'une de ses lignes. */
 export const cheminApi = ({ service, module }: Pick<Ecran, "service" | "module">, suite = "") =>

@@ -2,6 +2,7 @@
 
 import type { Champ, Ligne } from "@/lib/ecrans";
 import { ECRANS } from "@/lib/ecrans";
+import ChampPhoto from "./ChampPhoto";
 
 type Props = {
   champ: Champ;
@@ -43,6 +44,8 @@ export default function ChampFormulaire({ champ, valeur, onChange, lignes, erreu
   if (relation && lignes && valeur && !choix?.some((c) => c.valeur === valeur)) choix?.unshift({ valeur, libelle: `n° ${valeur}` });
   const texteAide = garder ? "Laissez vide pour garder le mot de passe actuel." : aide;
 
+  if (type === "photo") return <ChampPhoto nom={nom} libelle={libelle} valeur={valeur} onChange={onChange} aide={aide} />;
+
   if (type === "ouinon") {
     return (
       <div className="checkbox">
@@ -73,6 +76,7 @@ export default function ChampFormulaire({ champ, valeur, onChange, lignes, erreu
         <input
           {...commun}
           type={TYPES_HTML[type]}
+          inputMode={type === "nombre" ? "numeric" : type === "montant" ? "decimal" : undefined}
           autoComplete={type === "motdepasse" ? "new-password" : undefined}
           {...(type === "nombre" || type === "montant" ? { min: min ?? 0, max, step: type === "nombre" ? 1 : 0.01 } : { minLength: min, maxLength: max })}
         />

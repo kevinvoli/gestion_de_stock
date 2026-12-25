@@ -1,7 +1,11 @@
-import { IsDate, IsInt, IsNotEmpty, IsNumber, IsString } from "class-validator";
+import { IsDate, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString } from "class-validator";
 
 
 export class CreateJournalServiceDto {
+  /** Absent quand la boutique n'est pas encore connue (connexion) : la principale */
+  @IsOptional()
+  @IsInt()
+  boutiqueId?: number;
 
   @IsNotEmpty()
   @IsNumber()

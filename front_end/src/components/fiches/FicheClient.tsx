@@ -5,7 +5,7 @@ import Message from "@/components/ui/Message";
 import { useDonnees } from "@/hooks/useApi";
 import { cheminApi, type Ligne } from "@/lib/ecrans";
 import { formaterDate, formaterJour } from "@/lib/format";
-import { formaterMontant, lienWhatsapp, NOM_MAGASIN } from "@/lib/magasin";
+import { formaterMontant, lienWhatsapp, magasinCourant } from "@/lib/magasin";
 import type { ResumeClient } from "@/types/entites";
 
 /** Achats, sommes dues et derniers échanges : ce qu'il faut savoir avant de répondre au client. */
@@ -31,8 +31,13 @@ export default function FicheClient({ ligne }: { ligne: Ligne }) {
           <i className="fa fa-comment-o" /> Noter un échange
         </Link>
         {client.telephone && (
+          <a href={`tel:${client.telephone}`} className="btn btn-default btn-sm">
+            <i className="fa fa-phone" /> Appeler
+          </a>
+        )}
+        {client.telephone && (
           <a
-            href={lienWhatsapp(client.telephone, `Bonjour ${client.nom}, ici ${NOM_MAGASIN}.`)}
+            href={lienWhatsapp(client.telephone, `Bonjour ${client.nom}, ici ${magasinCourant().nom}.`)}
             target="_blank"
             rel="noreferrer"
             className="btn btn-default btn-sm"

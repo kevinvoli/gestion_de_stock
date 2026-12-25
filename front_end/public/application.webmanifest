@@ -1,0 +1,21 @@
+{
+  "name": "Ma boutique : gestion",
+  "short_name": "Ma boutique",
+  "description": "Produits, ventes, livraisons et clients de votre boutique",
+  "lang": "fr",
+  "id": "/dashboard",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1a2226",
+  "icons": [
+    { "src": "/icones/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icones/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icones/512-pleine.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Nouvelle vente", "url": "/commandes/commandes/add" },
+    { "name": "Ajouter un produit", "url": "/Stock/Produits/add" }
+  ]
+}

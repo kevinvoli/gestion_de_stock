@@ -2,9 +2,10 @@ import { Column, CreateDateColumn, Entity, Index, OneToMany, PrimaryGeneratedCol
 import { Canal } from 'src/commandes/canal';
 import { Interactions } from 'src/interactions/entities/interaction.entity';
 import { Commandes } from 'src/commandes/entities/commande.entity';
+import { ParBoutique } from 'src/database/boutiques';
 
 @Entity('clients')
-export class Clients {
+export class Clients extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

@@ -12,6 +12,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
+import { ParBoutique } from "src/database/boutiques";
 
 /** MySQL renvoie les décimaux sous forme de texte */
 const nombre = {
@@ -21,7 +22,7 @@ const nombre = {
 
 @Index("categorie_id", ["categorieId"], {})
 @Entity("produits", { schema: "gestion_stock" })
-export class Produits {
+export class Produits extends ParBoutique {
   @PrimaryGeneratedColumn({ type: "int", name: "id" })
   id: number;
 

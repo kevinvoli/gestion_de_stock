@@ -10,7 +10,7 @@ const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, locale:
 const p = await ctx.newPage();
 ecouter(p);
 const t = (nom, faire) => essai(p, nom, faire);
-const vu = (x, q = p) => q.getByText(x).first().waitFor();
+const vu = (x, q = p) => q.getByText(x).filter({ visible: true }).first().waitFor();
 const shot = (n, q = p) => q.screenshot({ path: `${CAPTURES}/${n}.png`, fullPage: true });
 // client
 const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
@@ -36,7 +36,7 @@ await t('accueil sans compte, lien campagne', async () => {
   await shot('b_mobile', m);
 });
 await t('épuisé en dernier, catégorie, recherche sans accent', async () => {
-  await m.goto(U + '/boutique/produits');
+  await m.goto(U + '/boutique/principale/produits');
   await vu('Épuisé', m);
   if (!(await art().last().innerText()).includes('Épuisé')) throw Error('ordre');
   await large(m);
@@ -49,7 +49,7 @@ await t('épuisé en dernier, catégorie, recherche sans accent', async () => {
   if ((await art().count()) != 1) throw Error('recherche');
 });
 await t('filtres et tri', async () => {
-  await m.goto(U + '/boutique/produits');
+  await m.goto(U + '/boutique/principale/produits');
   await art().first().waitFor();
   await m.getByRole('button', { name: 'Filtres' }).click();
   await m.getByLabel('Prix maximum').fill('6000');
@@ -62,7 +62,7 @@ await t('filtres et tri', async () => {
   if (!(await art().first().innerText()).includes('Foulard')) throw Error('tri');
 });
 await t('promotions et favoris', async () => {
-  await m.goto(U + '/boutique/produits?promotions=1');
+  await m.goto(U + '/boutique/principale/produits?promotions=1');
   await art().first().waitFor();
   if ((await art().count()) != 5) throw Error('promos ' + (await art().count()));
   await vu('−24 %', m);
@@ -79,14 +79,14 @@ await t('fiche produit', async () => {
   await vu('Vous aimerez aussi', m);
   await large(m);
   await shot('b_fiche_mobile', m);
-  await m.goto(U + '/boutique/produits/999999');
+  await m.goto(U + '/boutique/principale/produits/999999');
   await vu('Produit introuvable', m);
 });
 await t('ajout au panier gardé après rechargement', async () => {
-  await m.goto(U + '/boutique/produits?q=foulard');
+  await m.goto(U + '/boutique/principale/produits?q=foulard');
   await m.getByLabel('Ajouter Foulard en satin au panier').click();
   await m.getByLabel('Ajouter un Foulard en satin').click();
-  await m.goto(U + '/boutique/panier');
+  await m.goto(U + '/boutique/principale/panier');
   await vu('Votre panier', m);
   const x = await m.locator('.b-total').innerText();
   if (!x.replace(/\s/g, '').includes('7000')) throw Error(x);
@@ -111,11 +111,11 @@ await t('téléphone refusé puis commande', async () => {
   suivi = m.url();
 });
 await t('panier vidé, code inconnu, code collé', async () => {
-  await m.goto(U + '/boutique/panier');
+  await m.goto(U + '/boutique/principale/panier');
   await vu('Votre panier est vide', m);
-  await m.goto(U + '/boutique/suivi/AAAAAAAAAAAA');
+  await m.goto(U + '/boutique/principale/suivi/AAAAAAAAAAAA');
   await vu('Commande introuvable', m);
-  await m.goto(U + '/boutique/suivi');
+  await m.goto(U + '/boutique/principale/suivi');
   await m.fill('[name=code]', 'abc');
   await m.getByRole('button', { name: 'Suivre' }).click();
   await vu('12 caractères', m);
@@ -217,7 +217,7 @@ await t('campagnes et lien', async () => {
   await shot('n_campagnes');
   await p.goto(`${U}/crm/campagnes/show/${campagne}`);
   const v = await p.inputValue('#lien');
-  if (v != `${U}/boutique?campagne=${campagne}`) throw Error(v);
+  if (v != `${U}/boutique/principale?campagne=${campagne}`) throw Error(v);
 });
 await t('produit : cocher en vente', async () => {
   await p.goto(U + '/Stock/Produits');
@@ -248,10 +248,10 @@ await t('boutique grand écran', async () => {
   await p.waitForTimeout(400);
   await large(p);
   await shot('b_large');
-  await p.goto(U + '/boutique/produits');
+  await p.goto(U + '/boutique/principale/produits');
   await vu('Filtres');
   await shot('b_produits');
-  await p.goto(U + '/boutique/produits?promotions=1');
+  await p.goto(U + '/boutique/principale/produits?promotions=1');
   await vu('−24 %');
   await shot('b_promos');
   await p.locator('main article a').first().click();
@@ -273,7 +273,7 @@ for (const w of [768, 1024])
   await t('largeur ' + w, async () => {
     await p.setViewportSize({ width: w, height: 900 });
     for (const c of ['', '/produits', '/panier']) {
-      await p.goto(U + '/boutique' + c);
+      await p.goto(U + '/boutique/principale' + c);
       await p.waitForTimeout(500);
       await large(p);
       await shot(`b_${w}${c.replace('/', '_')}`);

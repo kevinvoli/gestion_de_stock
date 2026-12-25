@@ -9,6 +9,7 @@ import { Paiements } from 'src/paiements/entities/paiement.entity';
 import { Canal } from '../canal';
 import { decimal } from '../montants';
 import { DetailsCommandes } from './detail-commande.entity';
+import { ParBoutique } from 'src/database/boutiques';
 
 export enum TypeCommande {
   Achat = 'achat',
@@ -24,7 +25,7 @@ export enum StatutCommande {
 }
 
 @Entity('commandes')
-export class Commandes {
+export class Commandes extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

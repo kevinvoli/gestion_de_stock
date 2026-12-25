@@ -4,12 +4,14 @@ import Link from "next/link";
 import { baisse, type Produit } from "./catalogue";
 import Favori from "./Favori";
 import Icone from "./Icone";
+import { useMagasin } from "./magasin";
 import { usePanier } from "./panier";
 import Photo from "./Photo";
 import Prix from "./Prix";
 import Quantite from "./Quantite";
 
 export default function CarteProduit({ produit }: { produit: Produit }) {
+  const { lien } = useMagasin();
   const { lignes, ajouter, changer } = usePanier();
   const { id, nom, categorie, prix, ancienPrix, imageUrl, disponible } = produit;
   const quantite = lignes?.find((l) => l.id === id)?.quantite ?? 0;
@@ -29,7 +31,7 @@ export default function CarteProduit({ produit }: { produit: Produit }) {
       <div className="b-carte-texte">
         {categorie && <span className="b-carte-categorie">{categorie}</span>}
         <h3>
-          <Link href={`/boutique/produits/${id}`}>{nom}</Link>
+          <Link href={lien(`/produits/${id}`)}>{nom}</Link>
         </h3>
         <div className="b-carte-bas">
           <Prix prix={prix} ancienPrix={ancienPrix} />

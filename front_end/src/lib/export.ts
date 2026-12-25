@@ -1,6 +1,6 @@
 import type { Commande } from "@/types/entites";
 import { formaterDate, formaterNombre } from "./format";
-import { formaterMontant, NOM_MAGASIN } from "./magasin";
+import { formaterMontant, magasinCourant } from "./magasin";
 
 /** Les espaces insécables des nombres français ne passent ni dans Excel ni dans les polices du PDF. */
 const nettoyer = (texte: string) => texte.replace(/[\u00a0\u202f]/g, " ");
@@ -45,7 +45,7 @@ export async function exporterFacture(commande: Commande, nomProduit: (id: numbe
   const montant = (valeur: number) => nettoyer(formaterMontant(valeur));
   const pdf = new jsPDF();
   pdf.setFontSize(18);
-  pdf.text(NOM_MAGASIN, 14, 20);
+  pdf.text(nettoyer(magasinCourant().nom), 14, 20);
   pdf.setFontSize(11);
   pdf.text(`Facture n° ${id}`, 196, 20, { align: "right" });
   pdf.text(nettoyer(formaterDate(commande.date)), 196, 26, { align: "right" });

@@ -1,11 +1,14 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { Repository } from 'typeorm';
+import { Raw, Repository } from 'typeorm';
+import { dansToutesLesBoutiques } from 'src/database/boutiques';
 import { Roles } from 'src/role/entities/roles.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { Utilisateurs } from './entities/user.entity';
+
+const AVEC_MOT_DE_PASSE = { id: true, email: true, name: true, roleId: true, boutiqueId: true, password: true };
 
 @Injectable()
 export class UsersService {
@@ -18,6 +21,7 @@ export class UsersService {
 
   async create({ email, name, password, roleId }: CreateUserDto) {
     await this.verifierRole(roleId);
+    await this.verifierIdentifiant(email);
     const { id } = await this.repository.save(
       this.repository.create({ email, name, roleId, ...(await this.hacher(password)) }),
     );
@@ -38,17 +42,26 @@ export class UsersService {
     return utilisateur;
   }
 
-  /** Seule lecture qui renvoie le mot de passe haché. */
-  trouverPourConnexion(email: string) {
-    return this.repository.findOne({
-      where: { email },
-      select: { id: true, email: true, name: true, roleId: true, password: true },
-    });
+  // Seules lectures qui renvoient le mot de passe haché
+
+  /** Un numéro de téléphone est reconnu avec ou sans indicatif : ses 10 derniers chiffres suffisent. */
+  trouverPourConnexion(identifiant: string) {
+    const email = identifiant.includes('@')
+      ? identifiant
+      : Raw((colonne) => `${colonne} NOT LIKE '%@%' AND RIGHT(REPLACE(${colonne}, '+', ''), 10) = :fin`, {
+          fin: identifiant.replace('+', '').slice(-10),
+        });
+    return this.repository.findOne({ where: { email }, select: AVEC_MOT_DE_PASSE });
+  }
+
+  trouverPourSession(id: number) {
+    return this.repository.findOne({ where: { id }, select: AVEC_MOT_DE_PASSE });
   }
 
   async update(id: number, { email, name, password, roleId }: UpdateUserDto) {
     await this.findOne(id);
     await this.verifierRole(roleId);
+    if (email) await this.verifierIdentifiant(email, id);
     await this.repository.save({
       id,
       email,
@@ -63,6 +76,12 @@ export class UsersService {
     await this.findOne(id);
     await this.repository.delete(id);
     return true;
+  }
+
+  private async verifierIdentifiant(email: string, id?: number) {
+    // Un identifiant sert à se connecter : il est unique, toutes boutiques confondues
+    const autre = await dansToutesLesBoutiques(() => this.trouverPourConnexion(email));
+    if (autre && autre.id !== id) throw new ConflictException('Un compte utilise déjà cet identifiant');
   }
 
   private async hacher(password: string) {

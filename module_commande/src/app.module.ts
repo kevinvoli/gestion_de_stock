@@ -10,6 +10,7 @@ import { CampagnesModule } from './campagnes/campagnes.module';
 import { InteractionsModule } from './interactions/interactions.module';
 import { IndicateursModule } from './indicateurs/indicateurs.module';
 import { BoutiqueModule } from './boutique/boutique.module';
+import { ReglagesModule } from './reglages/reglages.module';
 import { DatabaseModule } from './database/database.module';
 import { RpcErreurFilter } from './utils/rpc-exception.filter';
 import { configSchema } from './config.schema';
@@ -27,6 +28,7 @@ import { configSchema } from './config.schema';
     InteractionsModule,
     IndicateursModule,
     BoutiqueModule,
+    ReglagesModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: RpcErreurFilter }],
 })

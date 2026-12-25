@@ -21,6 +21,10 @@ export class ListeCibleDto extends CibleDto {
 }
 
 export class AppelInterneDto {
+  /** Boutique du message qui a provoqué cet appel */
+  @IsInt()
+  boutique: number;
+
   @IsString()
   @IsNotEmpty()
   service: string;

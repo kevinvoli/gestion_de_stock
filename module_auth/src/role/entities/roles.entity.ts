@@ -1,13 +1,16 @@
 import { Utilisateurs } from "src/auth/entities/Utilisateurs.entity";
 import { Permissions } from "src/permission/entities/permission.entity";
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinTable, ManyToMany, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinTable, ManyToMany, OneToMany, PrimaryGeneratedColumn, Unique, UpdateDateColumn } from "typeorm";
+import { ParBoutique } from "src/database/boutiques";
 
+// Chaque boutique nomme ses rôles comme elle veut
+@Unique("nom_par_boutique", ["boutiqueId", "nom"])
 @Entity("roles", { schema: "gestion_stock" })
-export class Roles {
+export class Roles extends ParBoutique {
   @PrimaryGeneratedColumn({ type: "int", name: "id",})
   id: number;
 
-  @Column("varchar", { name: "nom", length: 50 , unique:true })
+  @Column("varchar", { name: "nom", length: 50 })
   nom: string;
 
   @Column("varchar", { name: "description", nullable: true })

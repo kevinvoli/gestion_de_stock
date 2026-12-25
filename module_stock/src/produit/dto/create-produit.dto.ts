@@ -1,4 +1,5 @@
-import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, IsUrl, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { AdresseImage } from 'src/utils/adresse-image';
 
 export class CreateProduitDto {
   @IsNotEmpty()
@@ -10,8 +11,9 @@ export class CreateProduitDto {
   @IsString()
   description?: string | null;
 
+  @IsOptional()
   @IsInt()
-  categorieId: number;
+  categorieId?: number | null;
 
   /** Stock de départ. Il évolue ensuite uniquement par les mouvements de stock. */
   @IsInt()
@@ -46,7 +48,6 @@ export class CreateProduitDto {
   enVente?: boolean;
 
   @IsOptional()
-  @IsUrl({ protocols: ['https', 'http'], require_protocol: true })
-  @MaxLength(500)
+  @AdresseImage()
   imageUrl?: string | null;
 }

@@ -2,6 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "boutiques": "node boutiques.mjs",
     "gestion": "node gestion.mjs",
     "ventes": "node ventes.mjs"
   },

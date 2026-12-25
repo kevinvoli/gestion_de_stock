@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { GestesCourants, PremiersPas } from "@/components/accueil/Gestes";
+import InstallerApplication from "@/components/accueil/InstallerApplication";
 import Message from "@/components/ui/Message";
 import Page from "@/components/ui/Page";
 import { useLignes } from "@/hooks/useApi";
@@ -33,7 +35,7 @@ export default function TableauDeBord() {
       valeur: compter(commandes, (c) => c.statut === "en attente"),
       couleur: "yellow",
       icone: "shopping-cart",
-      href: "/commandes/commandes",
+      href: "/commandes/commandes?q=en attente",
     },
     {
       titre: "Livraisons à faire",
@@ -54,7 +56,10 @@ export default function TableauDeBord() {
   const aSurveiller = produits.donnees?.filter(stockBas).sort((a, b) => a.stockActuel - b.stockActuel);
 
   return (
-    <Page titre="Tableau de bord">
+    <Page titre="Accueil">
+      <InstallerApplication />
+      {produits.donnees?.length === 0 && <PremiersPas />}
+      <GestesCourants />
       <div className="row">
         {cartes.map(({ titre, valeur, couleur, icone, href }) => (
           <div className="col-lg-4 col-xs-6" key={titre}>
@@ -82,7 +87,7 @@ export default function TableauDeBord() {
           <Message>{produits.erreur}</Message>
           {aSurveiller?.length === 0 && <p className="text-muted">Aucun produit sous son seuil d&apos;alerte.</p>}
           {!!aSurveiller?.length && (
-            <table className="table">
+            <table className="table en-fiches">
               <thead>
                 <tr>
                   <th>Produit</th>
@@ -93,13 +98,13 @@ export default function TableauDeBord() {
               <tbody>
                 {aSurveiller.map((p) => (
                   <tr key={p.id}>
-                    <td>
+                    <td className="titre-fiche">
                       <Link href={`/Stock/Produits/show/${p.id}`}>{p.nom}</Link>
                     </td>
-                    <td>
+                    <td data-titre="Stock">
                       <span className="label label-danger">{formaterNombre(p.stockActuel)}</span>
                     </td>
-                    <td>{formaterNombre(p.seuilAlerte)}</td>
+                    <td data-titre="Seuil d'alerte">{formaterNombre(p.seuilAlerte)}</td>
                   </tr>
                 ))}
               </tbody>

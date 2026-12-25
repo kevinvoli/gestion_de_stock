@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Etapes from "@/components/boutique/Etapes";
 import Fil from "@/components/boutique/Fil";
+import { useMagasin } from "@/components/boutique/magasin";
 import { lireCampagne, usePanier } from "@/components/boutique/panier";
 import Photo from "@/components/boutique/Photo";
 import Vide from "@/components/boutique/Vide";
 import { messageErreur } from "@/hooks/useApi";
 import { appelerApi, ErreurApi } from "@/lib/api";
-import { formaterMontant } from "@/lib/magasin";
 
 const GROUPES = [
   {
@@ -29,6 +29,7 @@ const GROUPES = [
 ];
 
 export default function PageCommande() {
+  const { slug, lien, montant } = useMagasin();
   const router = useRouter();
   const { lignes, total, vider } = usePanier();
   const [enCours, setEnCours] = useState(false);
@@ -41,15 +42,15 @@ export default function PageCommande() {
     setEnCours(true);
     setErreur(null);
     try {
-      const { codeSuivi } = await appelerApi<{ codeSuivi: string }>("boutique/commandes", {
+      const { codeSuivi } = await appelerApi<{ codeSuivi: string }>(`boutique/${slug}/commandes`, {
         methode: "POST",
         corps: {
           ...saisie,
-          campagneId: lireCampagne(),
+          campagneId: lireCampagne(slug),
           lignes: lignes.map(({ id, quantite }) => ({ produitId: id, quantite })),
         },
       });
-      router.push(`/boutique/suivi/${codeSuivi}`);
+      router.push(lien(`/suivi/${codeSuivi}`));
       vider();
     } catch (e) {
       setErreur(e);
@@ -64,11 +65,11 @@ export default function PageCommande() {
   const champsRefuses = erreur instanceof ErreurApi ? erreur.champs : {};
   return (
     <>
-      <Fil parents={[{ nom: "Panier", lien: "/boutique/panier" }]} page="Coordonnées" />
+      <Fil parents={[{ nom: "Panier", lien: lien("/panier") }]} page="Coordonnées" />
       <Etapes etape={2} />
       <div className="b-section-tete">
         <h1>Vos coordonnées</h1>
-        <Link href="/boutique/panier">Retour au panier</Link>
+        <Link href={lien("/panier")}>Retour au panier</Link>
       </div>
       <div className="b-deux-colonnes">
         <form onSubmit={commander} className="b-formulaire">
@@ -107,7 +108,7 @@ export default function PageCommande() {
             </p>
           )}
           <button type="submit" className="b-bouton b-pleine b-commander" disabled={enCours}>
-            {enCours ? "Envoi…" : `Commander · ${formaterMontant(total)}`}
+            {enCours ? "Envoi…" : `Commander · ${montant(total)}`}
           </button>
           <p className="b-discret">Rien à payer maintenant. Votre numéro sert à confirmer la commande et à organiser la livraison.</p>
         </form>
@@ -120,7 +121,7 @@ export default function PageCommande() {
                 <span>
                   {quantite} x {nom}
                 </span>
-                <strong>{formaterMontant(prix * quantite)}</strong>
+                <strong>{montant(prix * quantite)}</strong>
               </li>
             ))}
           </ul>
@@ -131,7 +132,7 @@ export default function PageCommande() {
             </div>
             <div className="b-total">
               <dt>Total</dt>
-              <dd>{formaterMontant(total)}</dd>
+              <dd>{montant(total)}</dd>
             </div>
           </dl>
         </aside>

@@ -177,7 +177,7 @@ function Resultats({ donnees }: { donnees: Indicateurs }) {
           </p>
         ) : (
           <div className="table-responsive">
-            <table className="table">
+            <table className="table en-fiches">
               <thead>
                 <tr>
                   <th>Campagne</th>
@@ -193,16 +193,16 @@ function Resultats({ donnees }: { donnees: Indicateurs }) {
               <tbody>
                 {campagnes.map((c) => (
                   <tr key={c.id}>
-                    <td>
+                    <td className="titre-fiche">
                       <Link href={`/crm/campagnes/show/${c.id}`}>{c.nom}</Link> <small className="text-muted">{c.type}</small>
                     </td>
-                    <td>{CANAUX[c.canal]}</td>
-                    <td>{formaterNombre(c.nombre)}</td>
-                    <td>{montant(c.ca)}</td>
-                    <td>{montant(c.depense)}</td>
-                    <td>{c.roas === null ? "–" : `x ${c.roas.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`}</td>
-                    <td>{montant(c.coutParVente)}</td>
-                    <td>{c.ventesPour1000Vues === null ? "–" : c.ventesPour1000Vues.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</td>
+                    <td data-titre="Canal">{CANAUX[c.canal]}</td>
+                    <td data-titre="Ventes">{formaterNombre(c.nombre)}</td>
+                    <td data-titre="Chiffre d'affaires">{montant(c.ca)}</td>
+                    <td data-titre="Dépense">{montant(c.depense)}</td>
+                    <td data-titre="Retour (ROAS)">{c.roas === null ? "–" : `x ${c.roas.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`}</td>
+                    <td data-titre="Coût par vente">{montant(c.coutParVente)}</td>
+                    <td data-titre="Ventes pour 1 000 vues">{c.ventesPour1000Vues === null ? "–" : c.ventesPour1000Vues.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</td>
                   </tr>
                 ))}
               </tbody>

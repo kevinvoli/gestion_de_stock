@@ -1,6 +1,7 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { Commandes } from 'src/commandes/entities/commande.entity';
 import { decimal } from 'src/commandes/montants';
+import { ParBoutique } from 'src/database/boutiques';
 
 export enum TypePaiement {
   Paiement = 'paiement',
@@ -16,7 +17,7 @@ export enum MoyenPaiement {
 }
 
 @Entity('paiements')
-export class Paiements {
+export class Paiements extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

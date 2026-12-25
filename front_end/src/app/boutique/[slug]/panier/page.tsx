@@ -4,13 +4,14 @@ import Link from "next/link";
 import Etapes from "@/components/boutique/Etapes";
 import Fil from "@/components/boutique/Fil";
 import Icone from "@/components/boutique/Icone";
+import { useMagasin } from "@/components/boutique/magasin";
 import { usePanier } from "@/components/boutique/panier";
 import Photo from "@/components/boutique/Photo";
 import Quantite from "@/components/boutique/Quantite";
 import Vide from "@/components/boutique/Vide";
-import { formaterMontant } from "@/lib/magasin";
 
 export default function PagePanier() {
+  const { lien, montant } = useMagasin();
   const { lignes, nombre, total, changer, vider } = usePanier();
   if (!lignes) return <p className="b-attente">Chargement…</p>;
   if (lignes.length === 0) return <Vide titre="Votre panier est vide" texte="Ajoutez des produits pour passer commande." />;
@@ -22,7 +23,7 @@ export default function PagePanier() {
       <Etapes etape={1} />
       <div className="b-section-tete">
         <h1>Votre panier</h1>
-        <Link href="/boutique/produits">Continuer mes achats</Link>
+        <Link href={lien("/produits")}>Continuer mes achats</Link>
       </div>
       <div className="b-deux-colonnes">
         <section aria-label="Articles">
@@ -31,12 +32,12 @@ export default function PagePanier() {
               <li key={id}>
                 <Photo nom={nom} imageUrl={imageUrl} />
                 <div>
-                  <Link href={`/boutique/produits/${id}`}>{nom}</Link>
-                  <p>{formaterMontant(prix)}</p>
+                  <Link href={lien(`/produits/${id}`)}>{nom}</Link>
+                  <p>{montant(prix)}</p>
                   {!disponible && <p className="b-erreur">Épuisé, à retirer du panier</p>}
                 </div>
                 <Quantite nom={nom} quantite={quantite} min={1} onChange={(q) => changer(id, q)} />
-                <strong>{formaterMontant(prix * quantite)}</strong>
+                <strong>{montant(prix * quantite)}</strong>
                 <button type="button" className="b-rond" aria-label={`Enlever ${nom} du panier`} onClick={() => changer(id, 0)}>
                   <Icone nom="corbeille" />
                 </button>
@@ -54,7 +55,7 @@ export default function PagePanier() {
               <dt>
                 {nombre} article{nombre > 1 && "s"}
               </dt>
-              <dd>{formaterMontant(total)}</dd>
+              <dd>{montant(total)}</dd>
             </div>
             <div>
               <dt>Livraison</dt>
@@ -62,7 +63,7 @@ export default function PagePanier() {
             </div>
             <div className="b-total">
               <dt>Total</dt>
-              <dd>{formaterMontant(total)}</dd>
+              <dd>{montant(total)}</dd>
             </div>
           </dl>
           {epuises ? (
@@ -70,7 +71,7 @@ export default function PagePanier() {
               Enlevez les articles épuisés pour continuer.
             </p>
           ) : (
-            <Link href="/boutique/commande" className="b-bouton b-pleine">
+            <Link href={lien("/commande")} className="b-bouton b-pleine">
               Passer commande
               <Icone nom="fleche" />
             </Link>

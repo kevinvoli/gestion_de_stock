@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { contacterMagasin, NOM_MAGASIN, RESEAUX } from "@/lib/magasin";
+import { useMagasin } from "./magasin";
 
 const LOGOS = {
   TikTok: "M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.7 5.7 0 1 0 4.9 5.7V9.1a7.3 7.3 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-3.2-1.6z",
@@ -9,27 +11,34 @@ const LOGOS = {
 };
 
 export default function Pied() {
-  const whatsapp = contacterMagasin("Bonjour, j'ai une question sur un produit.");
+  const { nom, adresse, reseaux, lien, contacter } = useMagasin();
+  const whatsapp = contacter("Bonjour, j'ai une question sur un produit.");
   return (
     <footer className="b-pied b-largeur">
       <div>
         <p>
-          <strong>{NOM_MAGASIN}</strong>
+          <strong>{nom}</strong>
           <br />
+          {adresse && (
+            <>
+              {adresse}
+              <br />
+            </>
+          )}
           Aucun paiement en ligne. Le magasin vous contacte pour confirmer chaque commande.
         </p>
         <nav aria-label="Liens utiles">
-          <Link href="/boutique/produits">Produits</Link>
-          <Link href="/boutique/suivi">Suivre ma commande</Link>
+          <Link href={lien("/produits")}>Produits</Link>
+          <Link href={lien("/suivi")}>Suivre ma commande</Link>
           {whatsapp && (
             <a href={whatsapp} target="_blank" rel="noreferrer">
               Écrire sur WhatsApp
             </a>
           )}
         </nav>
-        {RESEAUX.length > 0 && (
+        {reseaux.length > 0 && (
           <ul aria-label="Réseaux sociaux">
-            {RESEAUX.map(({ nom, lien }) => (
+            {reseaux.map(({ nom, lien }) => (
               <li key={nom}>
                 <a href={lien} target="_blank" rel="noreferrer" aria-label={nom}>
                   <svg viewBox="0 0 24 24" aria-hidden>

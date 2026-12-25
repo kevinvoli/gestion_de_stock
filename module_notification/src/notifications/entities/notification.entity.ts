@@ -1,4 +1,5 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { ParBoutique } from 'src/database/boutiques';
 
 export enum StatutNotification {
   NonLu = 'non-lu',
@@ -6,7 +7,7 @@ export enum StatutNotification {
 }
 
 @Entity('notifications')
-export class Notifications {
+export class Notifications extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

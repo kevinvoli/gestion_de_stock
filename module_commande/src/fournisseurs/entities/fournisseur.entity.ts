@@ -1,8 +1,9 @@
 import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { Commandes } from 'src/commandes/entities/commande.entity';
+import { ParBoutique } from 'src/database/boutiques';
 
 @Entity('fournisseurs')
-export class Fournisseurs {
+export class Fournisseurs extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

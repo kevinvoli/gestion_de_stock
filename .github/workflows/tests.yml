@@ -70,6 +70,12 @@ jobs:
           jeton=$(curl -sf -b cookies localhost:3000/api/auth/session | jq -r .accessToken)
           curl -sf --retry 10 --retry-all-errors --retry-delay 3 -H "Authorization: Bearer $jeton" \
             "localhost:3003/gateway?service=ServiceStock&module=produit"
+      - name: Envoyer une photo et la relire à travers le frontend
+        run: |
+          jeton=$(curl -sf -b cookies localhost:3000/api/auth/session | jq -r .accessToken)
+          url=$(curl -sf -H "Authorization: Bearer $jeton" -F photo=@front_end/public/icones/192.png localhost:3000/passerelle/photos | jq -r .url)
+          docker compose up -d --force-recreate --no-deps module_gateway
+          curl -sf --retry 20 --retry-all-errors --retry-delay 2 "localhost:3000/passerelle$url" | file - | grep -E "image"
       - if: failure()
         run: docker compose logs --tail 40
 

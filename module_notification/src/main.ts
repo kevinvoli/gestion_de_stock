@@ -1,15 +1,15 @@
 import { NestFactory } from '@nestjs/core';
-import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import { MicroserviceOptions } from '@nestjs/microservices';
 import { AppModule } from './app.module';
 import { enregistrerService, hoteService } from './utils/enregistrement';
+import { ServeurParBoutique } from './utils/serveur';
 
 const NOM = 'ServiceNotif';
 const PORT = 3006;
 
 async function bootstrap() {
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {
-    transport: Transport.TCP,
-    options: { host: hoteService(), port: PORT },
+    strategy: new ServeurParBoutique({ host: hoteService(), port: PORT }),
   });
   await app.listen();
   await enregistrerService(NOM, PORT);

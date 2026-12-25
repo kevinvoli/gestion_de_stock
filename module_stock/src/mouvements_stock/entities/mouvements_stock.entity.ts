@@ -11,6 +11,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
+import { ParBoutique } from "src/database/boutiques";
 
 
 export enum typeMouvement {
@@ -21,7 +22,7 @@ export enum typeMouvement {
 @Index("produit_id", ["produitId"], {})
 @Index("rangement_id", ["rangementId"], {})
 @Entity("mouvements_stock", { schema: "gestion_stock" })
-export class MouvementsStock {
+export class MouvementsStock extends ParBoutique {
   @PrimaryGeneratedColumn({ type: "int", name: "id" })
   id: number;
 

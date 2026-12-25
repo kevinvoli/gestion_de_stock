@@ -20,7 +20,8 @@ done
 
 export ADMIN_EMAIL=${ADMIN_EMAIL:-$(sed -n 's/^ADMIN_EMAIL=//p' module_auth/.env)}
 export ADMIN_PASSWORD=${ADMIN_PASSWORD:-$(sed -n 's/^ADMIN_PASSWORD=//p' module_auth/.env)}
-if ! node --test tests/integration.test.mjs; then
+export SERVICE_API_KEY=${SERVICE_API_KEY:-$(sed -n 's/^SERVICE_API_KEY=//p' module_auth/.env)}
+if ! node --test --test-concurrency=1 tests/integration.test.mjs tests/boutiques.test.mjs; then
   tail -n 30 "$journaux"/*.log
   exit 1
 fi

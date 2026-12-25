@@ -39,21 +39,18 @@ export class GatewayService {
 
   /** Envoie une commande au nom d'un utilisateur. Le service vérifie ses permissions. */
   envoyerPour(session: SessionUtilisateur, service: string, commande: string, data: any) {
-    return this.envoyer(service, commande, {
-      cleApi: process.env.SERVICE_API_KEY,
-      user: session,
-      data,
-    });
+    const boutique = session.boutique.id;
+    return this.envoyer(service, commande, { cleApi: process.env.SERVICE_API_KEY, boutique, user: session, data });
   }
 
-  /** Envoie une commande interne, sans utilisateur. */
-  envoyerInterne(service: string, commande: string, data: any) {
-    return this.envoyer(service, commande, { cleApi: process.env.SERVICE_API_KEY, data });
+  /** Envoie une commande interne pour une boutique, sans utilisateur. */
+  envoyerInterne(boutique: number, service: string, commande: string, data: any) {
+    return this.envoyer(service, commande, { cleApi: process.env.SERVICE_API_KEY, boutique, data });
   }
 
   /** Note dans le journal une modification réussie, sans bloquer la réponse. */
   tracer(session: SessionUtilisateur, action: string, module: string, id?: number) {
-    this.envoyerInterne('logService', 'interne_creer_log', {
+    this.envoyerInterne(session.boutique.id, 'logService', 'interne_creer_log', {
       userId: session.user.id,
       typeAction: action,
       module,
@@ -62,8 +59,8 @@ export class GatewayService {
   }
 
   /** Range dans la corbeille une copie de l'élément supprimé. */
-  garderCopie(module: string, element: unknown) {
-    this.envoyerInterne('logService', 'interne_creer_corbeille', {
+  garderCopie(session: SessionUtilisateur, module: string, element: unknown) {
+    this.envoyerInterne(session.boutique.id, 'logService', 'interne_creer_corbeille', {
       typeElement: module,
       contenu: JSON.stringify(element),
     }).catch((error) => this.logger.warn(`Copie non gardée dans la corbeille : ${error.message}`));
@@ -82,7 +79,7 @@ export class GatewayService {
     }
     const contenu = JSON.parse(copie.contenu);
     const resultat = await this.envoyerPour(session, service, `create_${module}`, contenu);
-    await this.envoyerInterne('logService', 'interne_retirer_corbeille', id);
+    await this.envoyerInterne(session.boutique.id, 'logService', 'interne_retirer_corbeille', id);
     return { module, resultat };
   }
 
@@ -104,7 +101,7 @@ export class GatewayService {
     } finally {
       client.close();
       this.journalServices
-        .create({ serviceSource: null, serviceCible: service.id, statut, tempsReponse: `${Date.now() - debut}` })
+        .create({ boutiqueId: message.boutique, serviceSource: null, serviceCible: service.id, statut, tempsReponse: `${Date.now() - debut}` })
         .catch((error) => this.logger.warn(`Appel non journalisé : ${error.message}`));
     }
   }

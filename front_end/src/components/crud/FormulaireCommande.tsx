@@ -6,14 +6,24 @@ import { useRef, useState } from "react";
 import Message from "@/components/ui/Message";
 import { messageErreur, useApi } from "@/hooks/useApi";
 import { useRelations } from "@/hooks/useRelations";
-import { CANAL, cheminApi, ECRANS } from "@/lib/ecrans";
+import { CANAL, type Champ, cheminApi, ECRANS } from "@/lib/ecrans";
 import { formaterMontant } from "@/lib/magasin";
-import type { Commande, Produit } from "@/types/entites";
+import type { Client, Commande, Produit } from "@/types/entites";
 import ChampFormulaire from "./ChampFormulaire";
+import PlusDeDetails from "./PlusDeDetails";
 
 const CLE = "commandes/commandes";
+const CLIENTS = "crm/clients";
 const CAMPAGNES = "crm/campagnes";
 const PRODUITS = "Stock/Produits";
+
+/** Valeur du choix « Nouveau client » dans la liste des clients */
+const NOUVEAU = "nouveau";
+const CHAMPS_CLIENT: (Champ & { nom: "nom" | "telephone" | "adresse" })[] = [
+  { nom: "nom", libelle: "Nom du client", max: 100 },
+  { nom: "telephone", libelle: "Téléphone", type: "telephone", max: 20, facultatif: true },
+  { nom: "adresse", libelle: "Adresse", facultatif: true },
+];
 
 type LigneSaisie = { cle: number; produitId: string; quantite: string; prixUnitaire: string };
 
@@ -21,7 +31,7 @@ type LigneSaisie = { cle: number; produitId: string; quantite: string; prixUnita
 export default function FormulaireCommande({ commande }: { commande?: Commande }) {
   const router = useRouter();
   const appeler = useApi();
-  const relations = useRelations(["crm/clients", "commandes/fournisseurs", CAMPAGNES, PRODUITS]);
+  const relations = useRelations([CLIENTS, "commandes/fournisseurs", CAMPAGNES, PRODUITS]);
   const prochaineCle = useRef(1);
   const nouvelleLigne = (): LigneSaisie => ({ cle: prochaineCle.current++, produitId: "", quantite: "1", prixUnitaire: "" });
 
@@ -43,10 +53,16 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
         prixUnitaire: String(d.prixUnitaire),
       })) ?? [{ cle: 0, produitId: "", quantite: "1", prixUnitaire: "" }],
   );
+  // Un client inconnu s'ajoute sans quitter la vente
+  const [nouveauClient, setNouveauClient] = useState({ nom: "", telephone: "", adresse: "" });
+  const [clientsAjoutes, setClientsAjoutes] = useState<Client[]>([]);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
   const vente = type === "vente";
+  const cleTiers = vente ? CLIENTS : "commandes/fournisseurs";
+  const tiers = relations[cleTiers];
+  const ajouterClient = vente && tiersId === NOUVEAU;
   const total =
     lignes.reduce((t, l) => t + Number(l.quantite) * Number(l.prixUnitaire), 0) - Number(remise) + Number(fraisLivraison);
   const changerLigne = (cle: number, changement: Partial<LigneSaisie>) =>
@@ -62,9 +78,9 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault();
     if (!appeler) return;
-    const corps = {
+    const corps = (numeroTiers: number) => ({
       typeCommande: type,
-      [vente ? "clientId" : "fournisseurId"]: Number(tiersId),
+      [vente ? "clientId" : "fournisseurId"]: numeroTiers,
       ...(vente ? { canal: canal || null, campagneId: campagneId ? Number(campagneId) : null } : {}),
       remise: Number(remise),
       fraisLivraison: Number(fraisLivraison),
@@ -75,13 +91,25 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
         quantite: Number(l.quantite),
         prixUnitaire: Number(l.prixUnitaire),
       })),
-    };
+    });
     setEnCours(true);
     setErreur(null);
     try {
+      let numeroTiers = Number(tiersId);
+      if (ajouterClient) {
+        const { nom, telephone, adresse } = nouveauClient;
+        const client = await appeler<Client>(cheminApi(ECRANS[CLIENTS], "create"), {
+          methode: "POST",
+          corps: { nom, telephone: telephone || null, adresse: adresse || null, canal: canal || null },
+        });
+        numeroTiers = client.id;
+        // Si la commande est refusée ensuite, le client existe déjà : on ne le recrée pas
+        setClientsAjoutes((clients) => [...clients, client]);
+        setTiersId(String(client.id));
+      }
       await appeler(cheminApi(ECRANS[CLE], commande ? String(commande.id) : "create"), {
         methode: commande ? "PATCH" : "POST",
-        corps,
+        corps: corps(numeroTiers),
       });
       router.push(`/${CLE}`);
     } catch (e) {
@@ -112,45 +140,38 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
               }}
             />
           </div>
-          <div className="col-sm-4">
-            <ChampFormulaire
-              champ={{
-                nom: "tiers",
-                libelle: vente ? "Client" : "Fournisseur",
-                relation: vente ? "crm/clients" : "commandes/fournisseurs",
-              }}
-              valeur={tiersId}
-              onChange={setTiersId}
-              lignes={relations[vente ? "crm/clients" : "commandes/fournisseurs"]}
-            />
-          </div>
-          <div className="col-sm-4">
-            <ChampFormulaire
-              champ={{ nom: "date", libelle: "Date", type: "date", facultatif: true, aide: "Laissez vide pour maintenant." }}
-              valeur={date}
-              onChange={setDate}
-            />
+          <div className="col-sm-8">
+            <div className="form-group">
+              <label htmlFor="tiers">{vente ? "Client" : "Fournisseur"}</label>
+              <select id="tiers" className="form-control" required value={tiersId} onChange={(e) => setTiersId(e.target.value)}>
+                <option value="">{tiers ? "Choisir" : "Chargement…"}</option>
+                {vente && <option value={NOUVEAU}>+ Nouveau client</option>}
+                {[...clientsAjoutes.filter(() => vente), ...(tiers ?? [])].map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {ECRANS[cleTiers].nomLigne(t)}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
-        {vente && (
+        {ajouterClient && (
           <div className="row">
-            <div className="col-sm-4">
-              <ChampFormulaire champ={{ ...CANAL, facultatif: true, vide: "Non précisé" }} valeur={canal} onChange={setCanal} />
-            </div>
-            <div className="col-sm-8">
-              <ChampFormulaire
-                champ={{ nom: "campagneId", libelle: "Live ou campagne qui a amené la vente", relation: CAMPAGNES, facultatif: true, vide: "Aucune" }}
-                valeur={campagneId}
-                onChange={setCampagneId}
-                lignes={relations[CAMPAGNES]}
-              />
-            </div>
+            {CHAMPS_CLIENT.map((champ) => (
+              <div className="col-sm-4" key={champ.nom}>
+                <ChampFormulaire
+                  champ={champ}
+                  valeur={nouveauClient[champ.nom]}
+                  onChange={(valeur) => setNouveauClient((c) => ({ ...c, [champ.nom]: valeur }))}
+                />
+              </div>
+            ))}
           </div>
         )}
 
         <div className="table-responsive">
-          <table className="table">
+          <table className="table en-fiches lignes-commande">
             <thead>
               <tr>
                 <th>Produit</th>
@@ -163,7 +184,7 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
             <tbody>
               {lignes.map((ligne) => (
                 <tr key={ligne.cle}>
-                  <td>
+                  <td data-titre="Produit">
                     <select
                       className="form-control"
                       aria-label="Produit"
@@ -179,9 +200,10 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
                       ))}
                     </select>
                   </td>
-                  <td>
+                  <td data-titre="Quantité">
                     <input
                       type="number"
+                      inputMode="numeric"
                       className="form-control"
                       aria-label="Quantité"
                       required
@@ -191,9 +213,10 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
                       onChange={(e) => changerLigne(ligne.cle, { quantite: e.target.value })}
                     />
                   </td>
-                  <td>
+                  <td data-titre="Prix unitaire">
                     <input
                       type="number"
+                      inputMode="decimal"
                       className="form-control"
                       aria-label="Prix unitaire"
                       required
@@ -203,7 +226,7 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
                       onChange={(e) => changerLigne(ligne.cle, { prixUnitaire: e.target.value })}
                     />
                   </td>
-                  <td>{formaterMontant(Number(ligne.quantite) * Number(ligne.prixUnitaire))}</td>
+                  <td data-titre="Montant">{formaterMontant(Number(ligne.quantite) * Number(ligne.prixUnitaire))}</td>
                   <td>
                     <button
                       type="button"
@@ -232,24 +255,48 @@ export default function FormulaireCommande({ commande }: { commande?: Commande }
           </table>
         </div>
 
-        <div className="row">
-          <div className="col-sm-4">
-            <ChampFormulaire champ={{ nom: "remise", libelle: "Remise", type: "montant" }} valeur={remise} onChange={setRemise} />
+        <PlusDeDetails>
+          <div className="row">
+            <div className="col-sm-4">
+              <ChampFormulaire champ={{ nom: "remise", libelle: "Remise", type: "montant" }} valeur={remise} onChange={setRemise} />
+            </div>
+            <div className="col-sm-4">
+              <ChampFormulaire
+                champ={{ nom: "fraisLivraison", libelle: vente ? "Livraison payée par le client" : "Frais de livraison", type: "montant" }}
+                valeur={fraisLivraison}
+                onChange={setFraisLivraison}
+              />
+            </div>
+            <div className="col-sm-4">
+              <ChampFormulaire
+                champ={{ nom: "date", libelle: "Date", type: "date", facultatif: true, aide: "Laissez vide pour maintenant." }}
+                valeur={date}
+                onChange={setDate}
+              />
+            </div>
           </div>
-          <div className="col-sm-4">
-            <ChampFormulaire
-              champ={{ nom: "fraisLivraison", libelle: vente ? "Livraison payée par le client" : "Frais de livraison", type: "montant" }}
-              valeur={fraisLivraison}
-              onChange={setFraisLivraison}
-            />
-          </div>
-        </div>
-        <ChampFormulaire champ={{ nom: "note", libelle: "Note", type: "long", max: 1000, facultatif: true }} valeur={note} onChange={setNote} />
+          {vente && (
+            <div className="row">
+              <div className="col-sm-4">
+                <ChampFormulaire champ={{ ...CANAL, facultatif: true, vide: "Non précisé" }} valeur={canal} onChange={setCanal} />
+              </div>
+              <div className="col-sm-8">
+                <ChampFormulaire
+                  champ={{ nom: "campagneId", libelle: "Live ou campagne qui a amené la vente", relation: CAMPAGNES, facultatif: true, vide: "Aucune" }}
+                  valeur={campagneId}
+                  onChange={setCampagneId}
+                  lignes={relations[CAMPAGNES]}
+                />
+              </div>
+            </div>
+          )}
+          <ChampFormulaire champ={{ nom: "note", libelle: "Note", type: "long", max: 1000, facultatif: true }} valeur={note} onChange={setNote} />
+        </PlusDeDetails>
       </div>
-      <div className="box-footer">
+      <div className="box-footer boutons">
         <button type="submit" className="btn btn-primary" disabled={enCours || !appeler}>
           Enregistrer
-        </button>{" "}
+        </button>
         <Link href={`/${CLE}`} className="btn btn-default">
           Annuler
         </Link>

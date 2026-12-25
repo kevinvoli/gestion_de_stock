@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { contacterMagasin } from "@/lib/magasin";
 import CarteProduit from "./CarteProduit";
-import { baisse, lienCategorie, useCatalogue } from "./catalogue";
+import { baisse, useCatalogue } from "./catalogue";
 import { ENGAGEMENTS } from "./Engagements";
 import Favori from "./Favori";
 import Fil from "./Fil";
 import Icone from "./Icone";
+import { useMagasin } from "./magasin";
 import { usePanier } from "./panier";
 import Photo from "./Photo";
 import Prix from "./Prix";
@@ -17,13 +17,14 @@ import Quantite from "./Quantite";
 import Vide from "./Vide";
 
 export default function FicheProduit({ id }: { id: number }) {
+  const { lien, lienCategorie, contacter } = useMagasin();
   const router = useRouter();
   const { produits, erreur } = useCatalogue();
   const { ajouter } = usePanier();
   const [quantite, setQuantite] = useState(1);
   const [ajoute, setAjoute] = useState(false);
 
-  if (erreur) return <Vide titre="La boutique ne répond pas" texte={erreur} lien="/boutique" action="Retour à l'accueil" alerte />;
+  if (erreur) return <Vide titre="La boutique ne répond pas" texte={erreur} lien={lien()} action="Retour à l'accueil" alerte />;
   if (!produits) return <p className="b-attente">Chargement…</p>;
   const produit = produits.find((p) => p.id === id);
   if (!produit) return <Vide titre="Produit introuvable" texte="Il n'est plus en vente ou l'adresse est incomplète." alerte />;
@@ -35,7 +36,7 @@ export default function FicheProduit({ id }: { id: number }) {
     .filter((p) => p.id !== id && p.disponible)
     .sort((a, b) => Number(b.categorie === categorie) - Number(a.categorie === categorie))
     .slice(0, 4);
-  const whatsapp = contacterMagasin(`Bonjour, j'ai une question sur « ${nom} ».`);
+  const whatsapp = contacter(`Bonjour, j'ai une question sur « ${nom} ».`);
   return (
     <>
       <Fil parents={categorie ? [{ nom: categorie, lien: lienCategorie(categorie) }] : []} page={nom} />
@@ -76,7 +77,7 @@ export default function FicheProduit({ id }: { id: number }) {
                 className="b-bouton b-bouton-clair b-pleine"
                 onClick={() => {
                   if (!ajoute) ajouter(produit, quantite);
-                  router.push("/boutique/panier");
+                  router.push(lien("/panier"));
                 }}
               >
                 {ajoute ? "Voir le panier" : "Acheter maintenant"}
@@ -109,7 +110,7 @@ export default function FicheProduit({ id }: { id: number }) {
         <section>
           <div className="b-section-tete">
             <h2>Vous aimerez aussi</h2>
-            <Link href="/boutique/produits">Tout voir</Link>
+            <Link href={lien("/produits")}>Tout voir</Link>
           </div>
           <div className="b-grille b-grille-4">
             {autres.map((p) => (

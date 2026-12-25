@@ -1,6 +1,4 @@
 FROM node:22-slim AS construction
-# Adresse de la gateway vue par le navigateur, fixée à la compilation
-ARG NEXT_PUBLIC_API_URL=http://localhost:3003
 WORKDIR /app
 COPY front_end/package*.json ./
 RUN npm ci --no-audit --no-fund

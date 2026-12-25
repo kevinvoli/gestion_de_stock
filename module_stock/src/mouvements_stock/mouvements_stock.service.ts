@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
+import { dansMaBoutique } from 'src/database/boutiques';
 import { ListeDto, lot } from 'src/utils/liste';
 import { Produits } from 'src/produit/entities/produit.entity';
 import { Rangements } from 'src/rangements/entities/rangement.entity';
@@ -70,13 +71,13 @@ export class MouvementsStockService {
     const lignes: { produitId: number; rangementId: number | null; quantite: string }[] = await this.dataSource.query(
       `SELECT places.produitId, places.rangementId, SUM(places.quantite) AS quantite
        FROM (
-         SELECT id AS produitId, NULL AS rangementId, stock_actuel AS quantite FROM produits
+         SELECT id AS produitId, NULL AS rangementId, stock_actuel AS quantite FROM produits WHERE ${dansMaBoutique()}
          UNION ALL
          SELECT produit_id, NULL, IF(type_mouvement = ?, -quantite, quantite)
-         FROM mouvements_stock WHERE rangement_id IS NOT NULL
+         FROM mouvements_stock WHERE rangement_id IS NOT NULL AND ${dansMaBoutique()}
          UNION ALL
          SELECT produit_id, rangement_id, IF(type_mouvement = ?, quantite, -quantite)
-         FROM mouvements_stock WHERE rangement_id IS NOT NULL
+         FROM mouvements_stock WHERE rangement_id IS NOT NULL AND ${dansMaBoutique()}
        ) AS places
        GROUP BY places.produitId, places.rangementId
        HAVING SUM(places.quantite) <> 0
@@ -224,7 +225,7 @@ export class MouvementsStockService {
     const lignes: { rangementId: number; quantite: string }[] = await manager.query(
       `SELECT rangement_id AS rangementId, SUM(IF(type_mouvement = ?, quantite, -quantite)) AS quantite
        FROM mouvements_stock
-       WHERE produit_id = ? AND rangement_id IS NOT NULL
+       WHERE produit_id = ? AND rangement_id IS NOT NULL AND ${dansMaBoutique()}
        GROUP BY rangement_id
        ORDER BY rangement_id
        FOR UPDATE`,

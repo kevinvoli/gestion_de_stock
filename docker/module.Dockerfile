@@ -13,5 +13,7 @@ WORKDIR /app
 COPY --from=construction /app/package.json ./
 COPY --from=construction /app/node_modules ./node_modules
 COPY --from=construction /app/dist ./dist
+# Photos des boutiques, gardées dans un volume par la gateway
+RUN mkdir photos && chown node photos
 USER node
 CMD ["node", "dist/main"]

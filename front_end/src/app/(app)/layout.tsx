@@ -1,27 +1,28 @@
-"use client";
+import type { Metadata, Viewport } from "next";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import Cadre from "@/components/layout/Cadre";
+import { appelerApi } from "@/lib/api";
+import { BOUTIQUE_PRINCIPALE } from "@/lib/ecrans";
+import type { SiteBoutique } from "@/lib/magasin";
 
-import { useState } from "react";
-import Aside from "@/components/layout/aside";
-import Footer from "@/components/layout/footer";
-import Header from "@/components/layout/header";
+export const metadata: Metadata = {
+  title: "Ma boutique : gestion",
+  manifest: "/application.webmanifest",
+  appleWebApp: { capable: true, title: "Ma boutique" },
+  icons: { apple: "/icones/192.png" },
+};
+export const viewport: Viewport = { themeColor: "#1a2226" };
 
-export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
-  const [menu, setMenu] = useState("");
-
-  // Classes d'AdminLTE : menu réduit sur ordinateur, ouvert par-dessus la page sur téléphone
-  function basculerMenu() {
-    const classe = window.innerWidth < 768 ? "sidebar-open" : "sidebar-collapse";
-    setMenu((actuel) => (actuel === classe ? "" : classe));
-  }
-
-  return (
-    <div className={menu}>
-      <div className="wrapper">
-        <Header onMenu={basculerMenu} />
-        <Aside onNavigation={() => setMenu((actuel) => (actuel === "sidebar-open" ? "" : actuel))} />
-        {children}
-        <Footer />
-      </div>
-    </div>
-  );
+/** Espace de gestion de la boutique du compte connecté. */
+export default async function ApplicationLayout({ children }: { children: React.ReactNode }) {
+  const session = await auth();
+  if (!session?.boutique) redirect("/auth/login");
+  const { id, slug, nom } = session.boutique;
+  const site = await appelerApi<SiteBoutique>(`boutique/${slug}`).catch(() => ({
+    slug,
+    principale: id === BOUTIQUE_PRINCIPALE,
+    nomParDefaut: nom,
+  }));
+  return <Cadre site={site}>{children}</Cadre>;
 }

@@ -5,7 +5,7 @@ const b = await ouvrirNavigateur();
 const p = await (await b.newContext({ viewport: { width: 1280, height: 800 }, locale: 'fr-FR' })).newPage();
 ecouter(p);
 const t = (nom, faire) => essai(p, nom, faire);
-const vu = (x) => p.getByText(x).first().waitFor();
+const vu = (x) => p.getByText(x).filter({ visible: true }).first().waitFor();
 const shot = (n) => p.screenshot({ path: `${CAPTURES}/${n}.png` });
 const n = Date.now().toString(36);
 await t('sans session -> login', async () => {
@@ -17,7 +17,7 @@ await t('mauvais mot de passe', async () => {
   await p.fill('#email', ADMIN_EMAIL);
   await p.fill('#password', 'faux-mot');
   await p.click('button[type=submit]');
-  await vu('Email ou mot de passe incorrect.');
+  await vu('Numéro, email ou mot de passe incorrect.');
 });
 await t('connexion et retour', async () => {
   await p.fill('#password', ADMIN_PASSWORD);
@@ -233,9 +233,9 @@ for (const c of ['Stock/Produits', 'commandes/commandes', 'administration/role',
     await p.locator('dl').waitFor();
     await shot('fiche_' + c.replace('/', '_'));
   });
-await t('page inconnue 404', async () => {
-  const r = await p.goto(U + '/Stock/rien');
-  if (r.status() != 404) throw Error(r.status());
+await t('page inconnue', async () => {
+  await p.goto(U + '/Stock/rien');
+  await vu("Cette page n'existe pas");
 });
 await t('deconnexion + utilisateur limité', async () => {
   await p.goto(U + '/dashboard');
@@ -250,16 +250,8 @@ await t('deconnexion + utilisateur limité', async () => {
   await p.goto(U + '/crm/clients');
   await p.locator('.alert-danger').waitFor();
 });
-await t('inscription', async () => {
-  await p.context().clearCookies();
-  await p.goto(U + '/auth/register');
-  await p.fill('#name', 'Ins' + n);
-  await p.fill('#email', `i${n}@exemple.com`);
-  await p.fill('#password', 'motdepasse9');
-  await p.click('button[type=submit]');
-  await vu(/Votre compte est créé/);
-});
 await t('mobile', async () => {
+  await p.context().clearCookies();
   await p.goto(U + '/auth/login?callbackUrl=https://mechant.exemple//x.com/a');
   await p.setViewportSize({ width: 390, height: 800 });
   await p.fill('#email', ADMIN_EMAIL);
@@ -268,10 +260,10 @@ await t('mobile', async () => {
   await p.waitForURL(/dashboard/);
   await p.waitForTimeout(800);
   await shot('mobile');
-  await p.locator('.sidebar-toggle').click();
-  await p.waitForTimeout(500);
+  if (await p.locator('.sidebar-menu').isVisible()) throw Error('menu de gauche');
+  await p.getByRole('navigation', { name: 'Menu principal' }).getByText('Plus').click();
+  await vu('Corbeille');
   await shot('mobile_menu');
-  if (!(await p.locator('.sidebar-menu').isVisible())) throw Error('menu');
 });
 bilan();
 await b.close();

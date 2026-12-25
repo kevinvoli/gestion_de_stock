@@ -195,3 +195,17 @@ export type Indicateurs = {
   impayes: { nombre: number; montant: number };
   livraisons: { sortantes: number; entrantes: number; enRetard: number };
 };
+
+export type Boutique = {
+  id: number;
+  slug: string;
+  nom: string;
+  adresse: string | null;
+  responsable: string | null;
+  telephone: string | null;
+  /** Ce que la personne a écrit en demandant sa boutique */
+  message: string | null;
+  statut: "demandée" | "invitée" | "préparation" | "active" | "suspendue";
+  codeExpire: string | null;
+  createdAt: string;
+};

@@ -2,6 +2,7 @@ import {
   Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn,
 } from 'typeorm';
 import { Clients } from 'src/clients/entities/client.entity';
+import { ParBoutique } from 'src/database/boutiques';
 
 export enum TypeInteraction {
   Appel = 'appel',
@@ -13,7 +14,7 @@ export enum TypeInteraction {
 
 /** Échange avec un client, avec la relance à faire s'il y en a une. */
 @Entity('interactions')
-export class Interactions {
+export class Interactions extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useMagasin } from "./magasin";
 
 /** Ouvre le suivi à partir du code reçu, ou du lien entier s'il est collé */
 export default function ChercherCommande() {
   const router = useRouter();
+  const { lien } = useMagasin();
   const [erreur, setErreur] = useState(false);
 
   function chercher(e: React.FormEvent<HTMLFormElement>) {
@@ -13,7 +15,7 @@ export default function ChercherCommande() {
     const saisie = String(new FormData(e.currentTarget).get("code"));
     const code = saisie.trim().match(/(?:^|\/)([\w-]{12})\/?$/)?.[1];
     setErreur(!code);
-    if (code) router.push(`/boutique/suivi/${code}`);
+    if (code) router.push(lien(`/suivi/${code}`));
   }
 
   return (

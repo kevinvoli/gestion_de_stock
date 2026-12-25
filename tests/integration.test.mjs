@@ -4,46 +4,7 @@ import assert from 'node:assert/strict';
 import net from 'node:net';
 import { test } from 'node:test';
 
-const API = process.env.API_URL ?? 'http://127.0.0.1:3003';
-const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
-const suffixe = Date.now().toString(36);
-const MDP = 'motdepasse-test';
-
-async function appel(methode, chemin, { token, corps, entetes = {} } = {}) {
-  const reponse = await fetch(`${API}/${chemin}`, {
-    method: methode,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...entetes,
-    },
-    body: corps === undefined ? undefined : JSON.stringify(corps),
-  });
-  return { statut: reponse.status, corps: await reponse.json().catch(() => null) };
-}
-
-const ressource = (token, service, module) => {
-  const cible = `?service=${service}&module=${module}`;
-  return {
-    lister: () => appel('GET', `gateway${cible}`, { token }),
-    lire: (id) => appel('GET', `gateway/${id}${cible}`, { token }),
-    creer: (corps) => appel('POST', `gateway/create${cible}`, { token, corps }),
-    modifier: (id, corps) => appel('PATCH', `gateway/${id}${cible}`, { token, corps }),
-    supprimer: (id) => appel('DELETE', `gateway/${id}${cible}`, { token }),
-  };
-};
-
-const connexion = async (email, password) =>
-  (await appel('POST', 'gateway/login', { corps: { email, password } })).corps?.token;
-
-const attendre = async (condition) => {
-  for (let i = 0; i < 30; i++) {
-    const valeur = await condition();
-    if (valeur) return valeur;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  assert.fail('condition non remplie après 3 secondes');
-};
+import { ADMIN_EMAIL, ADMIN_PASSWORD, appel, attendre, connexion, MDP, ok, ressource, suffixe } from './commun.mjs';
 
 const admin = await connexion(ADMIN_EMAIL, ADMIN_PASSWORD);
 assert.ok(admin, 'la connexion administrateur doit fonctionner');
@@ -55,10 +16,6 @@ const utilisateurs = ressource(admin, 'authService', 'utilisateurs');
 const roles = ressource(admin, 'authService', 'roles');
 const commandes = ressource(admin, 'ServiceCommande', 'commande');
 
-const ok = (reponse) => {
-  assert.ok(reponse.statut < 300, `réponse ${reponse.statut} : ${JSON.stringify(reponse.corps)}`);
-  return reponse.corps;
-};
 const nouvelleCategorie = async () => ok(await categories.creer({ nom: `Cat ${suffixe}`, description: 'x' }));
 const nouveauProduit = async (stockActuel = 10, seuilAlerte = 2) =>
   ok(await produits.creer({
@@ -92,19 +49,15 @@ test('sans jeton ou avec un faux jeton, tout est refusé', async () => {
   assert.equal((await appel('GET', 'journal-services')).statut, 401);
 });
 
-test('un nouvel inscrit n’a aucun droit et ne peut pas choisir son rôle', async () => {
-  const email = `inscrit-${suffixe}@test.fr`;
-  const inscription = await appel('POST', 'gateway/create_user', {
-    corps: { email, password: MDP, name: 'Inscrit', roleId: 1, isAdmin: true },
-  });
-  assert.deepEqual(Object.keys(ok(inscription)).sort(), ['email', 'id', 'name']);
-  assert.equal(ok(await utilisateurs.lire(inscription.corps.id)).roleId, null);
-  const token = await connexion(email, MDP);
+test('seul un compte autorisé en crée un autre, et sans rôle il n’a aucun droit', async () => {
+  const corps = { email: `nouveau-${suffixe}@test.fr`, password: MDP, name: 'Nouveau' };
+  assert.equal((await appel('POST', 'gateway/create_user', { corps })).statut, 404);
+  const compte = ok(await utilisateurs.creer(corps));
+  assert.equal(compte.roleId ?? null, null);
+  assert.equal((await utilisateurs.creer({ ...corps, name: 'Bis' })).statut, 409);
+  const token = await connexion(corps.email, MDP);
   assert.ok(token);
   assert.equal((await ressource(token, 'ServiceStock', 'produit').lister()).statut, 403);
-
-  const doublon = await appel('POST', 'gateway/create_user', { corps: { email, password: MDP, name: 'Bis' } });
-  assert.equal(doublon.statut, 409);
 });
 
 test('les droits d’un rôle sont respectés et un retrait agit tout de suite', async () => {
@@ -289,6 +242,18 @@ test('commandes : si le stock manque, rien ne change', async () => {
   assert.equal(ok(await commandes.lire(vente.id)).statut, 'en attente');
   ok(await commandes.modifier(vente.id, { statut: 'annulée' }));
   ok(await commandes.supprimer(vente.id));
+});
+
+test('un produit peut être créé sans catégorie', async () => {
+  const { id } = ok(await produits.creer({ nom: `Seul ${suffixe}`, description: 'x', stockActuel: 1, seuilAlerte: 0 }));
+  assert.equal(await stock(id), 1);
+});
+
+test('chaque appel aux services est noté dans le journal technique', async () => {
+  const dernier = async () => ok(await appel('GET', 'journal-services', { token: admin }))[0]?.id ?? 0;
+  const avant = await dernier();
+  ok(await produits.lister());
+  assert.ok(await attendre(async () => (await dernier()) > avant));
 });
 
 test('stock bas : une notification est créée, et l’action est journalisée', async () => {
@@ -548,7 +513,7 @@ test('boutique : le client commande sans compte, sans choisir son prix, et suit 
   const cache = await nouveauProduit();
   const produit = await nouveauProduit(3);
   ok(await produits.modifier(produit.id, { prixVente: 2500, ancienPrix: 3000, prixAchat: 900, enVente: true }));
-  const catalogue = ok(await appel('GET', 'boutique/produits'));
+  const catalogue = ok(await appel('GET', 'boutique/principale/produits'));
   assert.ok(!catalogue.some((p) => p.id === cache.id));
   const article = catalogue.find((p) => p.id === produit.id);
   assert.deepEqual([article.prix, article.ancienPrix, article.disponible], [2500, 3000, true]);
@@ -556,11 +521,11 @@ test('boutique : le client commande sans compte, sans choisir son prix, et suit 
 
   // Un ancien prix plus bas que le prix actuel n'est pas une promotion
   ok(await produits.modifier(produit.id, { ancienPrix: 2000 }));
-  assert.equal(ok(await appel('GET', 'boutique/produits')).find((p) => p.id === produit.id).ancienPrix, null);
+  assert.equal(ok(await appel('GET', 'boutique/principale/produits')).find((p) => p.id === produit.id).ancienPrix, null);
 
   const telephone = `07${String(Date.now()).slice(-8)}`;
   const connu = ok(await clients.creer({ nom: 'Nom du magasin', telephone: `+225${telephone}`, adresse: 'Privée' }));
-  const commander = (lignes, autres = {}) => appel('POST', 'boutique/commandes', {
+  const commander = (lignes, autres = {}) => appel('POST', 'boutique/principale/commandes', {
     corps: { nom: 'Awa', telephone, adresse: 'Yopougon', lignes, ...autres },
   });
   assert.equal((await commander([{ produitId: cache.id, quantite: 1 }])).statut, 400);
@@ -577,13 +542,13 @@ test('boutique : le client commande sans compte, sans choisir son prix, et suit 
   );
   assert.equal(ok(await clients.lire(connu.id)).adresse, 'Privée');
 
-  const suivi = await appel('GET', `boutique/suivi/${recu.codeSuivi}`);
+  const suivi = await appel('GET', `boutique/principale/suivi/${recu.codeSuivi}`);
   assert.deepEqual([ok(suivi).total, suivi.corps.livraisons[0].statut], [5000, 'prévue']);
   for (const secret of ['Awa', 'Nom du magasin', telephone, 'Yopougon', 'Privée']) {
     assert.ok(!JSON.stringify(suivi.corps).includes(secret));
   }
-  assert.equal((await appel('GET', 'boutique/suivi/AAAAAAAAAAAA')).statut, 404);
-  assert.equal((await appel('GET', 'boutique/suivi/1')).statut, 400);
+  assert.equal((await appel('GET', 'boutique/principale/suivi/AAAAAAAAAAAA')).statut, 404);
+  assert.equal((await appel('GET', 'boutique/principale/suivi/1')).statut, 400);
 
   // Envoi répété : la limite par adresse finit par bloquer
   const abus = await Promise.all(Array.from({ length: 10 }, () => commander([])));

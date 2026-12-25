@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { messageErreur } from "@/hooks/useApi";
 import { exporterCsv, exporterPdf } from "@/lib/export";
@@ -20,9 +21,9 @@ type Props<T> = {
   boutons?: React.ReactNode;
 };
 
-/** Tableau avec recherche, pagination et export des lignes trouvées. */
+/** Tableau avec recherche (« ?q= » la remplit), pagination et export des lignes trouvées. Une ligne devient une fiche sur téléphone. */
 export default function Tableau<T>({ titre = "Liste", colonnes, lignes, erreur, cellules, nomExport, children, boutons }: Props<T>) {
-  const [recherche, setRecherche] = useState("");
+  const [recherche, setRecherche] = useState(useSearchParams().get("q") ?? "");
   const [erreurExport, setErreurExport] = useState<string | null>(null);
   const [pageVoulue, setPage] = useState(0);
 
@@ -73,7 +74,7 @@ export default function Tableau<T>({ titre = "Liste", colonnes, lignes, erreur, 
       </div>
       {erreurExport && <p className="text-red box-body">Export impossible : {erreurExport}</p>}
       <div className="box-body table-responsive no-padding">
-        <table className="table table-hover">
+        <table className="table table-hover en-fiches">
           <thead>
             <tr>
               {colonnes.map((colonne) => (

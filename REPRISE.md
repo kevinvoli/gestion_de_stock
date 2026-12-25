@@ -15,6 +15,7 @@ Rien n'est resté à moitié fait : tout le code est sur `main` et tous les test
 | Longues listes par lots, restauration depuis la corbeille, règles de décision | `6c1cda7` |
 | Paiements, retours, livraisons, clients, campagnes et lives, indicateurs, première boutique | `7a9adcd`, `bef285b` |
 | Boutique refaite d'après une maquette, promotions, meilleures ventes, favoris | `c1a5cde`, `28ebe4f` |
+| Plusieurs boutiques séparées, photos, application pour téléphone | dernier commit du 25 décembre |
 
 Branches gardées : `sauvegarde/travail-local-kevin` (ancien travail local, déjà fusionné) et `archive/modules-python` (premières versions Python). `master` n'est plus utilisée.
 
@@ -22,20 +23,20 @@ Branches gardées : `sauvegarde/travail-local-kevin` (ancien travail local, déj
 
 À régler par la personne responsable :
 
-1. Donner le nom du magasin, le numéro WhatsApp et les liens TikTok, Facebook et Instagram, à mettre dans `front_end/.env`. « Notre boutique », `FCFA` et l'indicatif `225` sont des valeurs provisoires.
+1. Dans **Ma boutique**, mettre le nom du magasin, le logo, la couleur, le numéro WhatsApp et les liens. « Notre boutique », `FCFA` et l'indicatif `225` sont des valeurs provisoires.
 2. Saisir les vrais produits : prix, photo, « Montrer ce produit aux clients ». La boutique est vide sans cela.
-3. Décider de la mise en ligne et choisir l'hébergement.
+3. Décider de la mise en ligne et choisir l'hébergement. Les autres boutiques ne peuvent s'ouvrir sur un téléphone qu'après.
 
 À faire avant toute mise en ligne :
 
-1. Limiter les essais de connexion.
-2. Nom de domaine en HTTPS et réglage `trust proxy` de la gateway.
-3. Sauvegarde automatique de la base.
+1. Nom de domaine en HTTPS, et `NEXTAUTH_URL` égal à cette adresse. Ne publier que le port 3000.
+2. Vérifier que le proxy transmet l'adresse du client (`X-Forwarded-For`) : les limites par adresse en dépendent.
+3. Sauvegarde automatique de la base et du dossier des photos.
 4. Remplacer les mots de passe et clés de développement.
 
 Reportées, avec leur condition de reprise dans `DECISIONS.md` : paiement en ligne, mot de passe oublié par email, retour partiel, liaison directe avec TikTok, lettre d'information, `module_config`.
 
-Amélioration possible : les photos sont aujourd'hui des adresses `https://` à coller. Envoyer une photo depuis le PC ou le téléphone serait plus simple.
+Après la mise en ligne : installer l'application sur un vrai téléphone Android (essayée jusqu'ici dans Chrome à la taille d'un téléphone), puis les notifications qui sonnent.
 
 ## Comment travailler sur ce projet
 
@@ -48,19 +49,22 @@ Amélioration possible : les photos sont aujourd'hui des adresses `https://` à 
 
 - `src/casl`, `src/utils` et `src/database` sont copiés à l'identique dans chaque service. Après un changement, recopiez-le partout puis lancez `node scripts/verifier-copies.mjs`.
 - Une nouvelle ressource s'ajoute dans `module_auth/src/seed.ts`, puis `npm run seed` crée ses permissions. Une page calculée, sans table, s'ajoute à `RESSOURCES_SANS_TABLE`.
+- La séparation des boutiques est dans `src/database/boutiques.ts`. Le contexte vient de chaque message ; hors message (gateway, tâches), entourez l'accès de `dansBoutique(id, …)`.
 - Les écrans de gestion sont décrits dans `front_end/src/lib/ecrans.ts`.
+- `front_end/src/app/passerelle` transmet les appels du navigateur à la gateway. Une nouvelle route publique s'ajoute à sa liste.
 - La boutique est dans `front_end/src/app/boutique` et `front_end/src/components/boutique`. Son style est entièrement sous `.boutique`. Ses routes publiques sont dans la gateway et `module_commande/src/boutique`.
 - La boutique ne montre que ce qui est vrai : pas d'avis, de garantie ni de délai que le magasin n'a pas décidés.
 
 ## Tests
 
-- **API**, 25 scénarios : `bash tests/demarrer.sh`. GitHub les lance à chaque envoi, avec la compilation du frontend et Docker.
-- **Navigateur**, à lancer à la main sur une base de test : 41 essais des écrans de gestion et 21 de la boutique et des ventes. Il faut Chrome, l'application démarrée et `npm run seed` déjà fait.
+- **API**, 40 scénarios, dont la séparation des boutiques : `bash tests/demarrer.sh`. GitHub les lance à chaque envoi, avec la compilation du frontend et Docker.
+- **Navigateur**, à lancer à la main sur une base de test : 40 essais des écrans de gestion, 21 des ventes et 15 des boutiques sur téléphone. Il faut Chrome, l'application démarrée et `npm run seed` déjà fait.
 
   ```bash
   cd tests/navigateur
   npm install
   npm run ventes    # d'abord, sur une base vide : crée un petit commerce d'exemple
+  npm run boutiques
   npm run gestion
   ```
 

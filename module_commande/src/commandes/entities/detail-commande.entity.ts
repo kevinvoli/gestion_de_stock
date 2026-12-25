@@ -1,9 +1,10 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { decimal } from '../montants';
 import { Commandes } from './commande.entity';
+import { ParBoutique } from 'src/database/boutiques';
 
 @Entity('details_commandes')
-export class DetailsCommandes {
+export class DetailsCommandes extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

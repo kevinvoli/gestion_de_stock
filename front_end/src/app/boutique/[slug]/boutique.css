@@ -1,8 +1,8 @@
 /* Site des clients. Tout est sous .boutique pour ne pas toucher aux écrans de gestion. */
 .boutique {
-  --rouge: #c8000a;
-  --rouge-fonce: #a80008;
-  --rouge-pale: #fdecec;
+  /* --couleur est choisie par la boutique et posée par layout.tsx */
+  --couleur-fonce: color-mix(in srgb, var(--couleur) 84%, #000);
+  --couleur-pale: color-mix(in srgb, var(--couleur) 8%, #fff);
   --noir: #0a0a0a;
   --encre: #2b2b2b;
   --discret: #65656d;
@@ -86,7 +86,7 @@
 }
 
 .boutique :is(a, button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--rouge);
+  outline: 2px solid var(--couleur);
   outline-offset: 2px;
 }
 
@@ -106,8 +106,8 @@
 }
 
 .boutique [aria-invalid="true"]:is(input) {
-  border-color: var(--rouge);
-  box-shadow: 0 0 0 3px var(--rouge-pale);
+  border-color: var(--couleur);
+  box-shadow: 0 0 0 3px var(--couleur-pale);
 }
 
 .b-icone {
@@ -127,7 +127,7 @@
 }
 
 .b-erreur {
-  color: var(--rouge);
+  color: var(--couleur);
   font-size: 13px;
 }
 
@@ -145,9 +145,9 @@
   gap: 12px;
   min-height: 48px;
   padding: 8px 24px;
-  border: 1.5px solid var(--rouge);
+  border: 1.5px solid var(--couleur);
   border-radius: 6px;
-  background: var(--rouge);
+  background: var(--couleur);
   color: #fff;
   font-family: var(--titres);
   font-weight: 600;
@@ -156,9 +156,9 @@
 }
 
 .boutique .b-bouton:hover {
-  border-color: var(--rouge-fonce);
-  background: var(--rouge-fonce);
-  box-shadow: 0 6px 16px rgb(200 0 10 / 25%);
+  border-color: var(--couleur-fonce);
+  background: var(--couleur-fonce);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--couleur) 25%, transparent);
 }
 
 .boutique .b-bouton:disabled {
@@ -200,7 +200,7 @@
 
 .boutique .b-rond:hover {
   background: var(--fond);
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .b-rond .b-icone {
@@ -215,7 +215,7 @@
   min-width: 20px;
   padding: 0 5px;
   border-radius: 10px;
-  background: var(--rouge);
+  background: var(--couleur);
   color: #fff;
   font-size: 12px;
   font-weight: 500;
@@ -232,7 +232,7 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 4px 12px rgb(16 16 24 / 8%);
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .b-pastille .b-icone {
@@ -269,6 +269,14 @@
   line-height: 1.15;
 }
 
+.b-marque img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
 /* L'initiale du magasin, dans un losange */
 .b-marque span {
   position: relative;
@@ -288,7 +296,7 @@
   inset: 5px;
   z-index: -1;
   border-radius: 6px;
-  background: var(--rouge);
+  background: var(--couleur);
   transform: rotate(45deg);
 }
 
@@ -320,7 +328,7 @@
 }
 
 .boutique .b-recherche button:hover {
-  background: var(--rouge);
+  background: var(--couleur);
 }
 
 .b-menu,
@@ -345,11 +353,11 @@
 }
 
 .boutique :is(.b-menu, .b-rayons li) a:is(:hover, [aria-current]) {
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .boutique :is(.b-menu, .b-rayons li) a[aria-current] {
-  border-color: var(--rouge);
+  border-color: var(--couleur);
 }
 
 .b-rayons {
@@ -391,7 +399,7 @@
 }
 
 .b-accroche {
-  color: var(--rouge);
+  color: var(--couleur);
   font-family: var(--titres);
   font-size: 17px;
   font-weight: 500;
@@ -407,7 +415,7 @@
 
 .b-banniere em {
   display: block;
-  color: var(--rouge);
+  color: var(--couleur);
   font-style: normal;
 }
 
@@ -430,20 +438,20 @@
   font-size: 56px;
 }
 
-.boutique .b-banniere-rouge,
-.boutique .b-banniere-rouge :is(h1, p) {
-  background: var(--rouge);
+.boutique .b-banniere-pleine,
+.boutique .b-banniere-pleine :is(h1, p) {
+  background: var(--couleur);
   color: #fff;
 }
 
 .b-vitrine {
   position: relative;
   container-type: size;
-  background: linear-gradient(115deg, transparent 30%, var(--rouge) 30.2%);
+  background: linear-gradient(115deg, transparent 30%, var(--couleur) 30.2%);
 }
 
-.b-banniere-rouge .b-vitrine {
-  background: linear-gradient(115deg, transparent 30%, #a00008 30.2%);
+.b-banniere-pleine .b-vitrine {
+  background: linear-gradient(115deg, transparent 30%, var(--couleur-fonce) 30.2%);
 }
 
 .b-vitrine .b-photo {
@@ -490,9 +498,22 @@
 }
 
 .b-macaron strong {
-  color: var(--rouge);
+  color: var(--couleur);
   font-size: 22px;
   line-height: 1.2;
+}
+
+/* Photo choisie par la boutique, à la place de ses produits */
+.b-banniere-photo {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 50%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.b-presentation {
+  white-space: pre-line;
 }
 
 /* Photos */
@@ -525,7 +546,7 @@
 .boutique .b-section-tete > a,
 .boutique .b-lien {
   flex: none;
-  color: var(--rouge);
+  color: var(--couleur);
   font-size: 14px;
   font-weight: 500;
   text-decoration: underline;
@@ -583,7 +604,7 @@
   height: 26px;
   padding: 6px;
   border-radius: 50%;
-  background: var(--rouge);
+  background: var(--couleur);
   color: #fff;
   stroke-width: 2.5;
 }
@@ -622,7 +643,7 @@
   left: 12px;
   padding: 3px 8px;
   border-radius: 6px;
-  background: var(--rouge);
+  background: var(--couleur);
   color: #fff;
   font-family: var(--titres);
   font-size: 12px;
@@ -654,13 +675,13 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--rouge);
+  background: var(--couleur);
   box-shadow: 0 4px 12px rgb(16 16 24 / 18%);
   color: #fff;
 }
 
 .boutique .b-ajouter:hover {
-  background: var(--rouge-fonce);
+  background: var(--couleur-fonce);
 }
 
 .b-carte-texte {
@@ -723,7 +744,7 @@
   width: 40px;
   height: 40px;
   margin: 0 -8px -8px 0;
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .b-favori[aria-pressed="true"] .b-icone {
@@ -758,7 +779,7 @@
 
 .boutique .b-quantite button:hover:enabled {
   background: var(--fond);
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .boutique .b-quantite button:disabled {
@@ -814,7 +835,7 @@
 }
 
 :is(.b-engagements, .b-atouts) .b-icone {
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 :is(.b-engagements, .b-atouts) strong {
@@ -842,7 +863,7 @@
   gap: 32px;
   padding: 32px;
   border-radius: 20px;
-  background: var(--rouge);
+  background: var(--couleur);
   color: #fff;
 }
 
@@ -858,7 +879,7 @@
 .boutique .b-promo .b-bouton {
   min-height: 44px;
   border-color: #fff;
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .b-encart {
@@ -942,7 +963,7 @@
 }
 
 .b-fil a:hover {
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .b-fil [aria-current] {
@@ -995,19 +1016,19 @@
 }
 
 .b-etapes [aria-current] span {
-  border-color: var(--rouge);
-  background: var(--rouge);
+  border-color: var(--couleur);
+  background: var(--couleur);
   color: #fff;
 }
 
 .b-etapes .b-faite span {
-  border-color: var(--rouge-pale);
-  background: var(--rouge-pale);
-  color: var(--rouge);
+  border-color: var(--couleur-pale);
+  background: var(--couleur-pale);
+  color: var(--couleur);
 }
 
 .boutique .b-etapes li:is(.b-faite + li, [aria-current])::before {
-  background: var(--rouge);
+  background: var(--couleur);
 }
 
 /* Liste des produits */
@@ -1053,7 +1074,7 @@
 }
 
 .boutique .b-liste aside a:is(:hover, [aria-current]) {
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .b-liste aside a[aria-current] {
@@ -1079,7 +1100,7 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--rouge);
+  accent-color: var(--couleur);
 }
 
 .b-outils {
@@ -1141,7 +1162,7 @@
 }
 
 .boutique .b-fiche a.b-accroche {
-  color: var(--rouge);
+  color: var(--couleur);
   font-size: 14px;
 }
 
@@ -1219,7 +1240,7 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  color: var(--rouge);
+  color: var(--couleur);
   font-weight: 500;
 }
 
@@ -1356,7 +1377,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--rouge);
+  background: var(--couleur);
   color: #fff;
   font-size: 14px;
 }
@@ -1381,8 +1402,8 @@
 .b-alerte {
   padding: 12px 16px;
   border-radius: 6px;
-  background: var(--rouge-pale);
-  color: var(--rouge);
+  background: var(--couleur-pale);
+  color: var(--couleur);
   font-weight: 500;
 }
 
@@ -1452,7 +1473,7 @@
 }
 
 .b-suivi h2 .b-icone {
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .b-suivi .b-actions {
@@ -1484,7 +1505,7 @@
 }
 
 .b-historique li:last-child::before {
-  background: var(--rouge);
+  background: var(--couleur);
 }
 
 .b-historique li:not(:last-child)::after {
@@ -1534,7 +1555,7 @@
 }
 
 .boutique .b-pied nav a:hover {
-  color: var(--rouge);
+  color: var(--couleur);
 }
 
 .b-pied ul {
@@ -1553,7 +1574,7 @@
 }
 
 .boutique .b-pied li a:hover {
-  background: var(--rouge);
+  background: var(--couleur);
 }
 
 .b-pied svg {
@@ -1662,6 +1683,12 @@
   }
 
   .b-vitrine {
+    height: 240px;
+  }
+
+  .b-banniere-photo {
+    position: static;
+    width: 100%;
     height: 240px;
   }
 

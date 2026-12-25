@@ -57,3 +57,22 @@ Mesures faites sur une base d'essai avec 5 000 produits, 50 000 mouvements, 10 0
 | Notes, avis, nombre de « j'aime », garantie, retours sous 30 jours, livraison gratuite | Rien dans la base ne les justifie : ce serait mentir aux clients | **Écartée** tant que le magasin ne les propose pas vraiment |
 | Lettre d'information et paiement par carte | Il faut un service d'envoi et un prestataire de paiement | **Reportée** jusqu'à la mise en ligne |
 | Images de la maquette | Origine et droits inconnus, et le dépôt est public | **Écartée** : la boutique montre les photos des produits |
+
+## 25 décembre 2026 : plusieurs boutiques et téléphone
+
+| Idée | Épreuve | Résultat |
+| --- | --- | --- |
+| Une base par boutique | Séparation la plus forte, mais ouvrir une boutique demanderait de créer une base, ce que la personne responsable ne veut pas | **Écartée** |
+| Une seule base, chaque ligne avec sa boutique | Le risque est d'oublier un filtre. But : le filtre est ajouté à un seul endroit, une requête sans boutique est refusée, et une boutique ne peut ni lire, ni modifier, ni lier, ni restaurer un élément d'une autre. Essai de la migration sur une copie : contenu des 25 tables identique avant et après | **Adoptée** |
+| Inscription libre | N'importe qui pourrait créer une boutique. But : rien ne s'ouvre sans l'accord de la boutique principale | **Écartée**. Sur invitation ou sur demande acceptée |
+| Page « Créer un compte » | Un compte créé ainsi n'avait aucun rôle, et on ne saurait pas dans quelle boutique le mettre | **Retirée** : les comptes se créent dans Utilisateurs |
+| Code à 8 chiffres envoyé par WhatsApp | But : utilisable sans email, une seule fois, 7 jours, essais limités | **Adoptée** |
+| Limiter les essais de connexion | But : 15 essais par compte en 10 minutes, puis attente | **Adoptée** (était reportée) |
+| Application Android du Play Store ou fichier APK | Demande un compte payant ou d'autoriser les sources inconnues, et une seconde version à maintenir | **Écartée** au profit du site installable, qui montre les mêmes écrans |
+| Écrans du téléphone | But : tous les écrans tiennent dans 393 px, gros boutons, peu de champs obligatoires. Un produit demande un nom, le reste est facultatif | **Adoptée** |
+| Annuler et supprimer cachés dans les listes du téléphone | Ces boutons étaient sous le pouce, à côté de « Modifier » | **Adoptée** : ils restent dans la fiche |
+| Envoyer les photos depuis le téléphone | Il fallait coller une adresse. But : photo réduite avant l'envoi, type vérifié sur le contenu | **Adoptée** |
+| Le navigateur ne parle qu'au frontend | Avec un téléphone, `localhost:3003` ne désigne pas le serveur. But : une seule adresse à publier et routes internes inaccessibles | **Adoptée** |
+| Travailler sans réseau | Un stock périmé ferait vendre deux fois le même article | **Écartée** : une page dit clairement qu'il n'y a pas de réseau |
+| Notifications qui sonnent sur le téléphone | Il faut l'application en ligne | **Reportée** jusqu'à la mise en ligne |
+| Numéros de commande propres à chaque boutique | La numérotation est commune : la première commande d'une boutique peut être la n° 36. Sans effet sur les calculs, mais une boutique peut deviner l'activité totale | **Reportée** : à reprendre si cela gêne |

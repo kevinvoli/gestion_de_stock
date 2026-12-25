@@ -1,8 +1,9 @@
 import { Rayons } from "src/rayons/entities/rayon.entity";
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { ParBoutique } from "src/database/boutiques";
 
 @Entity("entrepots", { schema: "gestion_stock" })
-export class Entrepots {
+export class Entrepots extends ParBoutique {
   @PrimaryGeneratedColumn({ type: "int", name: "id" })
   id: number;
 

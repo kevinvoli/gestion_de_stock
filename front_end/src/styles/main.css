@@ -260,3 +260,629 @@
   border-radius: 0 4px 4px 0;
   background: #257de0;
 }
+
+/* En-tête : la couleur choisie par la boutique, si elle en a choisi une */
+.skin-blue .main-header :is(.logo, .logo:hover, .navbar) {
+  background-color: var(--entete, #3c8dbc);
+}
+
+.main-header .logo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-header .logo img {
+  width: 34px;
+  height: 34px;
+  margin-right: 8px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+/* Accueil */
+.gestes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.geste {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 112px;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.geste:is(:hover, :focus) {
+  color: #fff;
+  filter: brightness(1.12);
+}
+
+.geste .fa {
+  font-size: 32px;
+}
+
+.geste-vert { background: #1b6b34; }
+.geste-bleu { background: #1257b0; }
+.geste-orange { background: #b03f00; }
+.geste-violet { background: #6a1b9a; }
+.geste-gris { background: #45525b; }
+.geste-rose { background: #b81361; }
+
+.message-partage {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.premiers-pas {
+  padding: 0 15px 12px 35px;
+  font-size: 16px;
+  line-height: 1.9;
+}
+
+.installer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+  padding: 12px 15px;
+  border-radius: 8px;
+  background: #e3f2e7;
+}
+
+.installer p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+
+/* Page « Plus » et titres de groupes */
+.titre-groupe {
+  margin: 22px 0 10px;
+  font-size: 18px;
+}
+
+.menu-plus {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-plus a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 15px;
+  border-radius: 8px;
+  background: #fff;
+  color: #333;
+  font-size: 16px;
+}
+
+.menu-plus .fa {
+  width: 24px;
+  color: #257de0;
+  font-size: 20px;
+  text-align: center;
+}
+
+.menu-plus + section,
+section + .btn-block {
+  margin-top: 20px;
+}
+
+/* Formulaires */
+fieldset > legend {
+  margin-bottom: 5px;
+  border: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.champ-photo-cadre {
+  display: grid;
+  place-items: center;
+  width: 180px;
+  height: 180px;
+  overflow: hidden;
+  border: 1px dashed #aab2bd;
+  border-radius: 10px;
+  background: #f7f8fa;
+  color: #aab2bd;
+  font-size: 48px;
+}
+
+.champ-photo-cadre img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.champ-photo .btn:focus-within {
+  outline: 2px solid #257de0;
+  outline-offset: 2px;
+}
+
+.plus-de-details {
+  margin: 10px 0 15px;
+}
+
+.plus-de-details > summary {
+  margin-bottom: 12px;
+  padding: 10px 0;
+  color: #1c63b5;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.photo-fiche {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.box-footer.boutons {
+  align-items: center;
+  margin: 0;
+}
+
+/* Boutiques */
+.cartes-boutiques {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 15px;
+}
+
+.cartes-boutiques .box {
+  margin: 0;
+}
+
+.cartes-boutiques h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.cartes-boutiques .label {
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.cartes-boutiques blockquote {
+  margin: 0 0 10px;
+  padding: 5px 12px;
+  font-size: 14px;
+}
+
+.code-invitation {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* Ma boutique : l'aperçu reste visible à côté du formulaire */
+.ma-boutique {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (min-width: 1100px) {
+  .ma-boutique {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-items: start;
+  }
+
+  .ma-boutique .apercu-boutique {
+    position: sticky;
+    top: 20px;
+    order: 2;
+  }
+}
+
+.apercu-boutique {
+  overflow: hidden;
+  border: 1px solid #d5dae0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.apercu-entete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  font-size: 17px;
+}
+
+.apercu-entete :is(img, span) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--couleur);
+  color: #fff;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.apercu-banniere {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 150px;
+  background: #f4f4f7;
+}
+
+.apercu-banniere > div:first-child {
+  align-self: center;
+  padding: 15px;
+}
+
+.apercu-banniere strong {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 19px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.apercu-banniere img {
+  width: 100%;
+  height: 100%;
+  max-height: 200px;
+  object-fit: cover;
+}
+
+.apercu-bouton {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 5px;
+  background: var(--couleur);
+  color: #fff;
+  font-weight: 600;
+}
+
+.apercu-couleur {
+  background: linear-gradient(115deg, transparent 30%, var(--couleur) 30.2%);
+}
+
+.couleurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.couleurs label {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 68px;
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.couleurs span {
+  width: 44px;
+  height: 44px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #c4c8cf;
+}
+
+.couleurs input:checked + span {
+  box-shadow: 0 0 0 3px #222;
+}
+
+.couleurs input:focus-visible + span {
+  outline: 2px solid #257de0;
+  outline-offset: 5px;
+}
+
+/* Connexion et invitation */
+.login-logo img {
+  display: block;
+  margin: 0 auto 8px;
+}
+
+a.login-logo {
+  display: block;
+  color: #333;
+}
+
+.titre-connexion {
+  margin: 0 0 10px;
+  font-size: 22px;
+}
+
+.titre-fiche img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+/* Téléphone */
+@media (max-width: 767px) {
+  body {
+    font-size: 15px;
+  }
+
+  .main-header {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .main-header .logo {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding: 0 15px;
+    text-align: left;
+  }
+
+  .main-header > .navbar {
+    flex: none;
+    width: auto;
+    margin: 0;
+  }
+
+  /* Le menu de gauche est remplacé par la barre du bas et la page « Plus » */
+  .main-header .sidebar-toggle,
+  .main-sidebar,
+  .main-footer,
+  .content-header > .breadcrumb {
+    display: none;
+  }
+
+  .content-wrapper {
+    min-height: calc(100vh - 50px);
+    padding: 0 0 calc(80px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .content-header > h1 {
+    font-size: 22px;
+  }
+
+  .barre-bas {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1000;
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid #d5dae0;
+    background: #fff;
+  }
+
+  .barre-bas a {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    min-height: 60px;
+    color: #5a6570;
+    font-size: 12px;
+  }
+
+  .barre-bas .fa {
+    font-size: 21px;
+  }
+
+  .barre-bas a[aria-current] {
+    color: #1257b0;
+    font-weight: 700;
+  }
+
+  .modal.fond-modal {
+    z-index: 1100;
+  }
+
+  .gestes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* 16 px : sinon certains téléphones zooment dans le champ touché */
+  .form-control,
+  .input-sm {
+    height: auto;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .checkbox label {
+    padding: 8px 0 8px 26px;
+    font-size: 16px;
+  }
+
+  .checkbox input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-left: -26px;
+  }
+
+  .btn,
+  .btn-sm,
+  .btn-xs {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 15px;
+  }
+
+  .btn-block {
+    display: flex;
+  }
+
+  .btn.visible-xs-inline-block {
+    display: inline-flex !important;
+  }
+
+  .box-footer.boutons > [type="submit"] {
+    flex: 1 1 100%;
+    min-height: 50px;
+    font-size: 17px;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .outils-tableau {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .outils-tableau .form-control {
+    flex: 1 1 100%;
+  }
+
+  .outils-tableau .btn-primary {
+    flex: 1;
+  }
+
+  .dl-horizontal.fiche > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f0f1f3;
+  }
+
+  .fiche dt {
+    color: #5a6570;
+    font-weight: 400;
+  }
+
+  .fiche dd {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .fiche :is(dt, dd) {
+    margin: 0;
+  }
+
+  /* Tableaux : chaque ligne devient une fiche */
+  .table-responsive:has(> .en-fiches) {
+    border: 0;
+    overflow: visible;
+  }
+
+  .en-fiches,
+  .en-fiches :is(tbody, tfoot, tr, td, th) {
+    display: block;
+    width: auto;
+  }
+
+  .en-fiches > thead {
+    display: none;
+  }
+
+  .en-fiches > tbody > tr {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid #dfe3e8;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .box-body.no-padding .en-fiches {
+    margin: 0;
+    padding: 0 10px 5px;
+  }
+
+  .table-responsive > .en-fiches.table > tbody > tr > td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 4px 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .table-responsive > .en-fiches.table > tbody > tr > td:is(:empty, .hidden-xs) {
+    display: none;
+  }
+
+  .en-fiches td[data-titre]::before {
+    content: attr(data-titre);
+    flex: none;
+    max-width: 45%;
+    color: #5a6570;
+    text-align: left;
+  }
+
+  .table-responsive > .en-fiches.table > tbody > tr > td.titre-fiche {
+    display: flex !important;
+    justify-content: flex-start;
+    gap: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .table-responsive > .en-fiches.table > tbody > tr > td.actions-ligne {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .actions-ligne > * + * {
+    margin-left: 0;
+  }
+
+  .en-fiches > tfoot > tr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .table-responsive > .en-fiches.table > tfoot > tr > :is(td, th) {
+    border: 0;
+  }
+
+  .lignes-commande td .form-control {
+    flex: 1;
+    min-width: 0;
+    max-width: 62%;
+  }
+
+  .login-box {
+    width: auto;
+    max-width: 420px;
+    margin: 24px auto;
+    padding: 0 12px;
+  }
+}

@@ -37,6 +37,8 @@ services:
     env_file: module_gateway/.env
     environment: { <<: *reglages, HOTE_ECOUTE: 0.0.0.0 }
     ports: ["127.0.0.1:3003:3003"]
+    volumes:
+      - photos:/app/photos
 
   module_auth:
     <<: *service
@@ -81,3 +83,4 @@ services:
 
 volumes:
   mysql:
+  photos:

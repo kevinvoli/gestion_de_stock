@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import CarteProduit from "@/components/boutique/CarteProduit";
-import { baisse, lienCategorie, useCatalogue, type Produit } from "@/components/boutique/catalogue";
+import { baisse, useCatalogue, type Produit } from "@/components/boutique/catalogue";
 import Engagements from "@/components/boutique/Engagements";
 import Fil from "@/components/boutique/Fil";
 import Icone from "@/components/boutique/Icone";
+import { useMagasin } from "@/components/boutique/magasin";
 import Vide from "@/components/boutique/Vide";
 import Vitrine from "@/components/boutique/Vitrine";
 
@@ -24,6 +25,7 @@ const TRIS: Record<string, (a: Produit, b: Produit) => number> = {
 const sansAccent = (texte: string) => texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 function Liste({ categorie, recherche, promotions, favorisSeuls }: { categorie: string; recherche: string; promotions: boolean; favorisSeuls: boolean }) {
+  const { lien, lienCategorie } = useMagasin();
   const { produits, erreur, categories, favoris } = useCatalogue();
   const [min, setMin] = useState("");
   const [max, setMax] = useState("");
@@ -32,7 +34,7 @@ function Liste({ categorie, recherche, promotions, favorisSeuls }: { categorie: 
   const [visibles, setVisibles] = useState(PAR_PAGE);
   const [filtresOuverts, setFiltresOuverts] = useState(false);
 
-  if (erreur) return <Vide titre="La boutique ne répond pas" texte={erreur} lien="/boutique" action="Retour à l'accueil" alerte />;
+  if (erreur) return <Vide titre="La boutique ne répond pas" texte={erreur} lien={lien()} action="Retour à l'accueil" alerte />;
   if (!produits) return <p className="b-attente">Chargement…</p>;
 
   const mots = sansAccent(recherche).split(/\s+/);
@@ -58,7 +60,7 @@ function Liste({ categorie, recherche, promotions, favorisSeuls }: { categorie: 
   return (
     <>
       <Fil page={titre} />
-      <section className={`b-banniere ${promotions ? "b-banniere-rouge" : ""}`}>
+      <section className={`b-banniere ${promotions ? "b-banniere-pleine" : ""}`}>
         <div>
           <p className="b-accroche">{recherche ? "Votre recherche" : favorisSeuls ? "Gardés sur cet appareil" : "La boutique"}</p>
           <h1>{titre}</h1>
@@ -77,7 +79,7 @@ function Liste({ categorie, recherche, promotions, favorisSeuls }: { categorie: 
               <h3>Catégorie</h3>
               <ul>
                 <li>
-                  <Link href="/boutique/produits" aria-current={page.length === produits.length ? "page" : undefined}>
+                  <Link href={lien("/produits")} aria-current={page.length === produits.length ? "page" : undefined}>
                     Toutes <span>{produits.length}</span>
                   </Link>
                 </li>
@@ -142,7 +144,7 @@ function Liste({ categorie, recherche, promotions, favorisSeuls }: { categorie: 
                   ? "Touchez le cœur d'un produit pour le retrouver ici."
                   : "Essayez un autre mot ou d'autres filtres."}
               </p>
-              <Link href="/boutique/produits" className="b-bouton" onClick={effacer}>
+              <Link href={lien("/produits")} className="b-bouton" onClick={effacer}>
                 Voir tous les produits
               </Link>
             </div>

@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 import { messageErreur } from "@/hooks/useApi";
 import { appelerApi } from "@/lib/api";
 import { formaterDate, formaterJour } from "@/lib/format";
-import { contacterMagasin, formaterMontant } from "@/lib/magasin";
 import type { Commande, StatutLivraison } from "@/types/entites";
 import Etapes from "./Etapes";
 import Icone from "./Icone";
+import { useMagasin } from "./magasin";
 import Vide from "./Vide";
 
 type CommandeSuivie = {
@@ -45,26 +45,27 @@ const ETAPES: Record<StatutLivraison, string> = {
 };
 
 export default function Suivi({ code }: { code: string }) {
+  const { slug, lien, montant, contacter } = useMagasin();
   const [commande, setCommande] = useState<CommandeSuivie | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [copie, setCopie] = useState(false);
 
   useEffect(() => {
-    appelerApi<CommandeSuivie>(`boutique/suivi/${encodeURIComponent(code)}`)
+    appelerApi<CommandeSuivie>(`boutique/${slug}/suivi/${encodeURIComponent(code)}`)
       .then(setCommande)
       .catch((e) => setErreur(messageErreur(e)));
-  }, [code]);
+  }, [slug, code]);
 
   if (erreur) {
     return (
-      <Vide icone="colis" titre="Commande introuvable" texte={erreur} lien="/boutique/suivi" action="Saisir un autre code" alerte />
+      <Vide icone="colis" titre="Commande introuvable" texte={erreur} lien={lien("/suivi")} action="Saisir un autre code" alerte />
     );
   }
   if (!commande) return <p>Chargement…</p>;
 
   const { titre, texte } = ETATS[commande.statut];
   const active = commande.statut === "en attente" || commande.statut === "validée";
-  const whatsapp = contacterMagasin(`Bonjour, je vous écris au sujet de ma commande n° ${commande.numero}.`);
+  const whatsapp = contacter(`Bonjour, je vous écris au sujet de ma commande n° ${commande.numero}.`);
   return (
     <div className="b-suivi">
       {commande.statut === "en attente" && <Etapes etape={3} />}
@@ -132,29 +133,29 @@ export default function Suivi({ code }: { code: string }) {
               <dt>
                 {quantite} x {nom}
               </dt>
-              <dd>{formaterMontant(quantite * prixUnitaire)}</dd>
+              <dd>{montant(quantite * prixUnitaire)}</dd>
             </div>
           ))}
           {commande.remise > 0 && (
             <div>
               <dt>Remise</dt>
-              <dd>- {formaterMontant(commande.remise)}</dd>
+              <dd>- {montant(commande.remise)}</dd>
             </div>
           )}
           {commande.fraisLivraison > 0 && (
             <div>
               <dt>Livraison</dt>
-              <dd>{formaterMontant(commande.fraisLivraison)}</dd>
+              <dd>{montant(commande.fraisLivraison)}</dd>
             </div>
           )}
           <div className="b-total">
             <dt>Total</dt>
-            <dd>{formaterMontant(commande.total)}</dd>
+            <dd>{montant(commande.total)}</dd>
           </div>
           {commande.paye > 0 && active && (
             <div>
               <dt>{commande.reste > 0 ? "Reste à payer" : "Payé"}</dt>
-              <dd>{formaterMontant(commande.reste > 0 ? commande.reste : commande.paye)}</dd>
+              <dd>{montant(commande.reste > 0 ? commande.reste : commande.paye)}</dd>
             </div>
           )}
         </dl>
@@ -166,7 +167,7 @@ export default function Suivi({ code }: { code: string }) {
             Écrire au magasin
           </a>
         )}
-        <Link href="/boutique/produits" className="b-bouton">
+        <Link href={lien("/produits")} className="b-bouton">
           Voir les produits
           <Icone nom="fleche" />
         </Link>

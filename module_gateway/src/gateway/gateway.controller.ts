@@ -1,23 +1,28 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { RegistreService } from 'src/boutiques/registre.service';
 import { Session, SessionGuard, SessionUtilisateur } from 'src/utils/utilisateur';
+import { ConnexionGuard } from './connexion.guard';
 import { CibleDto, ListeCibleDto } from './dto/cible.dto';
 import { GatewayService } from './gateway.service';
 
 @Controller('gateway')
 export class GatewayController {
-  constructor(private readonly gatewayService: GatewayService) {}
+  constructor(
+    private readonly gatewayService: GatewayService,
+    private readonly registre: RegistreService,
+  ) {}
 
   // Routes publiques
 
+  @UseGuards(ConnexionGuard)
+  @Throttle({ default: { limit: 15, ttl: 600_000 } })
   @Post('login')
   @HttpCode(200)
-  login(@Body() body: any) {
-    return this.gatewayService.envoyer('authService', 'login_auth', body);
-  }
-
-  @Post('create_user')
-  createUser(@Body() body: any) {
-    return this.gatewayService.envoyer('authService', 'create_auth', body);
+  async login(@Body() data: any) {
+    const reponse = await this.gatewayService.envoyer('authService', 'login_auth', { cleApi: process.env.SERVICE_API_KEY, data });
+    const { id, slug, nom } = await this.registre.verifierActive(reponse.boutique);
+    return { ...reponse, boutique: { id, slug, nom } };
   }
 
   // Routes réservées aux utilisateurs connectés
@@ -81,7 +86,7 @@ export class GatewayController {
   ) {
     const element = await this.gatewayService.envoyerPour(session, cible.service, `findOne_${cible.module}`, id);
     await this.gatewayService.envoyerPour(session, cible.service, `remove_${cible.module}`, id);
-    if (cible.module !== 'corbeille') this.gatewayService.garderCopie(cible.module, element);
+    if (cible.module !== 'corbeille') this.gatewayService.garderCopie(session, cible.module, element);
     this.gatewayService.tracer(session, 'suppression', cible.module, id);
     return { id, supprime: true };
   }

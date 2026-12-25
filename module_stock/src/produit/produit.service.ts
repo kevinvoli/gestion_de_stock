@@ -15,7 +15,7 @@ export class ProduitService {
   ) {}
 
   async create(dto: CreateProduitDto) {
-    await this.categorieService.findOne(dto.categorieId);
+    if (dto.categorieId) await this.categorieService.findOne(dto.categorieId);
     return this.repository.save(this.repository.create(dto));
   }
 

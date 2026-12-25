@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useActions } from "@/components/crud/actions";
 import Message from "@/components/ui/Message";
 import { messageErreur, useLignes } from "@/hooks/useApi";
 import { COULEURS_LIVRAISON } from "@/lib/ecrans";
 import { exporterFacture } from "@/lib/export";
 import { formaterDate, formaterJour, formaterNombre } from "@/lib/format";
-import { formaterMontant, lienSuivi, lienWhatsapp, NOM_MAGASIN } from "@/lib/magasin";
+import { formaterMontant, lienSuivi, lienWhatsapp, magasinCourant } from "@/lib/magasin";
 import type { Commande, Produit } from "@/types/entites";
 
 /** Message proposé au client selon l'avancement de sa commande. */
 function messageClient({ client, id, total, reste, codeSuivi }: Commande) {
   const suivi = codeSuivi && lienSuivi(codeSuivi);
   return [
-    `Bonjour ${client?.nom}, ici ${NOM_MAGASIN}.`,
+    `Bonjour ${client?.nom}, ici ${magasinCourant().nom}.`,
     `Votre commande n° ${id} : ${formaterMontant(total)}${reste > 0 && reste < total ? `, reste à payer ${formaterMontant(reste)}` : ""}.`,
     suivi && `Suivez-la ici : ${suivi}`,
   ]
@@ -22,9 +23,10 @@ function messageClient({ client, id, total, reste, codeSuivi }: Commande) {
     .join("\n");
 }
 
-export default function FicheCommande({ ligne: commande }: { ligne: Commande }) {
+export default function FicheCommande({ ligne: commande, recharger }: { ligne: Commande; recharger: () => void }) {
   const { donnees: produits } = useLignes<Produit>("Stock/Produits");
   const [erreur, setErreur] = useState<string | null>(null);
+  const livraisons = useActions("commandes/livraisons", recharger);
   const nomProduit = (id: number) => produits?.find((p) => p.id === id)?.nom ?? `n° ${id}`;
   const { client, reste, statut } = commande;
   const vente = commande.typeCommande === "vente";
@@ -37,11 +39,11 @@ export default function FicheCommande({ ligne: commande }: { ligne: Commande }) 
 
   return (
     <>
-      <Message>{erreur}</Message>
+      <Message>{erreur ?? livraisons.erreur}</Message>
       {commande.campagne && <p>Campagne : {commande.campagne.nom}</p>}
       {commande.note && <p className="texte-saisi">{commande.note}</p>}
       <div className="table-responsive">
-        <table className="table">
+        <table className="table en-fiches">
           <thead>
             <tr>
               <th>Produit</th>
@@ -53,10 +55,10 @@ export default function FicheCommande({ ligne: commande }: { ligne: Commande }) 
           <tbody>
             {commande.details.map((d) => (
               <tr key={d.id}>
-                <td>{nomProduit(d.produitId)}</td>
-                <td>{formaterNombre(d.quantite)}</td>
-                <td>{formaterMontant(d.prixUnitaire)}</td>
-                <td>{formaterMontant(d.quantite * d.prixUnitaire)}</td>
+                <td className="titre-fiche">{nomProduit(d.produitId)}</td>
+                <td data-titre="Quantité">{formaterNombre(d.quantite)}</td>
+                <td data-titre="Prix unitaire">{formaterMontant(d.prixUnitaire)}</td>
+                <td data-titre="Montant">{formaterMontant(d.quantite * d.prixUnitaire)}</td>
               </tr>
             ))}
           </tbody>
@@ -102,13 +104,18 @@ export default function FicheCommande({ ligne: commande }: { ligne: Commande }) 
             <i className="fa fa-file-pdf-o" /> Facture
           </button>
         )}
+        {client?.telephone && (
+          <a href={`tel:${client.telephone}`} className="btn btn-default btn-sm">
+            <i className="fa fa-phone" /> Appeler
+          </a>
+        )}
         {vente && client?.telephone && (
           <a href={lienWhatsapp(client.telephone, messageClient(commande))} target="_blank" rel="noreferrer" className="btn btn-default btn-sm">
             <i className="fa fa-whatsapp" /> Écrire au client
           </a>
         )}
         {vente && commande.codeSuivi && (
-          <Link href={`/boutique/suivi/${commande.codeSuivi}`} className="btn btn-default btn-sm">
+          <Link href={magasinCourant().lien(`/suivi/${commande.codeSuivi}`)} className="btn btn-default btn-sm">
             <i className="fa fa-map-marker" /> Page de suivi du client
           </Link>
         )}
@@ -139,11 +146,13 @@ export default function FicheCommande({ ligne: commande }: { ligne: Commande }) 
                 {l.transporteur && ` ${l.transporteur}`}
                 {l.datePrevue && !l.dateLivraison && `, prévue le ${formaterJour(l.datePrevue)}`}
                 {l.dateLivraison && `, le ${formaterDate(l.dateLivraison)}`}
+                <span className="boutons">{livraisons.boutonsActions(l)}</span>
               </li>
             ))}
           </ul>
         </div>
       </div>
+      {livraisons.confirmation}
     </>
   );
 }

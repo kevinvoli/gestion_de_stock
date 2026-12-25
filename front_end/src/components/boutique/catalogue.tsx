@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { messageErreur } from "@/hooks/useApi";
 import { appelerApi } from "@/lib/api";
+import { useMagasin } from "./magasin";
 import { useMemoire } from "./useMemoire";
 
 export type Produit = {
@@ -32,15 +33,16 @@ const Contexte = createContext<Catalogue | null>(null);
 
 /** Lit les produits une seule fois pour toutes les pages de la boutique. */
 export function CatalogueProvider({ children }: { children: React.ReactNode }) {
+  const { slug } = useMagasin();
   const [produits, setProduits] = useState<Produit[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [favoris, changerFavoris] = useMemoire<number>("boutique-favoris");
+  const [favoris, changerFavoris] = useMemoire<number>(`boutique-favoris-${slug}`);
 
   useEffect(() => {
-    appelerApi<Produit[]>("boutique/produits")
+    appelerApi<Produit[]>(`boutique/${slug}/produits`)
       .then((liste) => setProduits(liste.sort((a, b) => Number(b.disponible) - Number(a.disponible) || b.id - a.id)))
       .catch((e) => setErreur(messageErreur(e)));
-  }, []);
+  }, [slug]);
 
   const categories = useMemo(
     () => [...new Set((produits ?? []).flatMap((p) => p.categorie ?? []))].sort((a, b) => a.localeCompare(b, "fr")),
@@ -61,5 +63,3 @@ export function useCatalogue() {
 
 /** Baisse de prix en pourcentage entier, 0 sans promotion */
 export const baisse = ({ prix, ancienPrix }: Produit) => (ancienPrix ? Math.round((1 - prix / ancienPrix) * 100) : 0);
-
-export const lienCategorie = (categorie: string) => `/boutique/produits?categorie=${encodeURIComponent(categorie)}`;

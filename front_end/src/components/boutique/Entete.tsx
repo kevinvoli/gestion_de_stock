@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { NOM_MAGASIN } from "@/lib/magasin";
-import { lienCategorie, useCatalogue } from "./catalogue";
+import { adressePhoto } from "@/lib/api";
+import { useCatalogue } from "./catalogue";
 import Icone from "./Icone";
+import { useMagasin } from "./magasin";
 import { usePanier } from "./panier";
 
 export default function Entete() {
+  const { nom, logoUrl, lien, lienCategorie } = useMagasin();
   const router = useRouter();
   const page = usePathname();
   const parametres = useSearchParams();
@@ -22,15 +24,20 @@ export default function Entete() {
   function chercher(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const q = String(new FormData(e.currentTarget).get("q")).trim();
-    router.push(q ? `/boutique/produits?${new URLSearchParams({ q })}` : "/boutique/produits");
+    router.push(q ? lien(`/produits?${new URLSearchParams({ q })}`) : lien("/produits"));
   }
 
   return (
     <header className="b-entete">
       <div className="b-entete-haut b-largeur">
-        <Link href="/boutique" className="b-marque">
-          <span aria-hidden>{NOM_MAGASIN.trim()[0]?.toUpperCase()}</span>
-          {NOM_MAGASIN}
+        <Link href={lien()} className="b-marque">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={adressePhoto(logoUrl)} alt="" />
+          ) : (
+            <span aria-hidden>{nom.trim()[0]?.toUpperCase()}</span>
+          )}
+          {nom}
         </Link>
         <form className="b-recherche" role="search" onSubmit={chercher}>
           <input key={recherche} type="search" name="q" defaultValue={recherche} placeholder="Chercher un produit" aria-label="Chercher un produit" />
@@ -39,17 +46,17 @@ export default function Entete() {
           </button>
         </form>
         <nav className="b-menu" aria-label="Menu">
-          <Link href="/boutique" aria-current={page === "/boutique" ? "page" : undefined}>
+          <Link href={lien()} aria-current={page === lien() ? "page" : undefined}>
             Accueil
           </Link>
-          <Link href="/boutique/produits" aria-current={actif("/boutique/produits")}>
+          <Link href={lien("/produits")} aria-current={actif(lien("/produits"))}>
             Produits
           </Link>
-          <Link href="/boutique/suivi" aria-current={page.startsWith("/boutique/suivi") ? "page" : undefined}>
+          <Link href={lien("/suivi")} aria-current={page.startsWith(lien("/suivi")) ? "page" : undefined}>
             Ma commande
           </Link>
         </nav>
-        <Link href="/boutique/panier" className="b-rond" aria-label={`Panier, ${nombre} article${nombre > 1 ? "s" : ""}`}>
+        <Link href={lien("/panier")} className="b-rond" aria-label={`Panier, ${nombre} article${nombre > 1 ? "s" : ""}`}>
           <Icone nom="sac" />
           {nombre > 0 && <span className="b-compteur">{nombre}</span>}
         </Link>
@@ -57,7 +64,7 @@ export default function Entete() {
       <nav className="b-rayons b-largeur" aria-label="Catégories">
         <ul>
           <li>
-            <Link href="/boutique/produits" aria-current={actif("/boutique/produits")}>
+            <Link href={lien("/produits")} aria-current={actif(lien("/produits"))}>
               Tout voir
             </Link>
           </li>
@@ -65,7 +72,7 @@ export default function Entete() {
             <li key={categorie}>
               <Link
                 href={lienCategorie(categorie)}
-                aria-current={page === "/boutique/produits" && parametres.get("categorie") === categorie ? "page" : undefined}
+                aria-current={page === lien("/produits") && parametres.get("categorie") === categorie ? "page" : undefined}
               >
                 {categorie}
               </Link>
@@ -73,14 +80,14 @@ export default function Entete() {
           ))}
           {promotions && (
             <li>
-              <Link href="/boutique/produits?promotions=1" aria-current={actif("/boutique/produits?promotions=1")}>
+              <Link href={lien("/produits?promotions=1")} aria-current={actif(lien("/produits?promotions=1"))}>
                 <Icone nom="etiquette" />
                 Promotions
               </Link>
             </li>
           )}
         </ul>
-        <Link href="/boutique/produits?favoris=1" className="b-rond" aria-label={`Favoris, ${favoris.length}`}>
+        <Link href={lien("/produits?favoris=1")} className="b-rond" aria-label={`Favoris, ${favoris.length}`}>
           <Icone nom="coeur" />
           {favoris.length > 0 && <span className="b-compteur">{favoris.length}</span>}
         </Link>

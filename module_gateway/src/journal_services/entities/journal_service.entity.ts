@@ -19,6 +19,10 @@ export class JournalServices {
   @PrimaryGeneratedColumn({ type: "int", name: "id" })
   id: number;
 
+  @Index("journal_boutique")
+  @Column("int", { name: "boutique_id", default: 1 })
+  boutiqueId: number;
+
   @Column("int", { name: "service_source", nullable: true })
   serviceSource: number | null;
 

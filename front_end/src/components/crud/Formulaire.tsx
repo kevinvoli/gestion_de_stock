@@ -9,6 +9,7 @@ import { useRelations } from "@/hooks/useRelations";
 import { ErreurApi } from "@/lib/api";
 import { type Champ, cheminApi, ECRANS, type Ligne } from "@/lib/ecrans";
 import ChampFormulaire from "./ChampFormulaire";
+import PlusDeDetails from "./PlusDeDetails";
 
 type Valeurs = Record<string, string>;
 
@@ -68,27 +69,33 @@ export default function Formulaire({ cle, ligne }: { cle: string; ligne?: Ligne 
   }
 
   const erreursChamps = erreur instanceof ErreurApi ? erreur.champs : {};
+  const saisie = (champ: Champ) => (
+    <ChampFormulaire
+      key={champ.nom}
+      champ={champ}
+      valeur={valeurs[champ.nom]}
+      onChange={(valeur) => setValeurs((v) => ({ ...v, [champ.nom]: valeur }))}
+      // Une catégorie ne peut pas être sa propre parente
+      lignes={champ.relation === undefined ? null : relations[champ.relation]?.filter((l) => champ.relation !== cle || l.id !== ligne?.id)}
+      erreur={erreursChamps[champ.nom]}
+      modification={!!ligne}
+    />
+  );
   return (
     <form className="box box-primary" onSubmit={enregistrer}>
       <div className="box-body">
         <Message>{erreur ? messageErreur(erreur) : null}</Message>
-        {champs.map((champ) => (
-          <ChampFormulaire
-            key={champ.nom}
-            champ={champ}
-            valeur={valeurs[champ.nom]}
-            onChange={(valeur) => setValeurs((v) => ({ ...v, [champ.nom]: valeur }))}
-            // Une catégorie ne peut pas être sa propre parente
-            lignes={champ.relation === undefined ? null : relations[champ.relation]?.filter((l) => champ.relation !== cle || l.id !== ligne?.id)}
-            erreur={erreursChamps[champ.nom]}
-            modification={!!ligne}
-          />
-        ))}
+        {champs.filter((champ) => !champ.secondaire).map(saisie)}
+        {champs.some((champ) => champ.secondaire) && (
+          <PlusDeDetails ouvrir={champs.some((champ) => champ.secondaire && erreursChamps[champ.nom])}>
+            {champs.filter((champ) => champ.secondaire).map(saisie)}
+          </PlusDeDetails>
+        )}
       </div>
-      <div className="box-footer">
+      <div className="box-footer boutons">
         <button type="submit" className="btn btn-primary" disabled={enCours || !appeler}>
           {ecran.creation?.bouton ?? "Enregistrer"}
-        </button>{" "}
+        </button>
         <Link href={`/${cle}`} className="btn btn-default">
           Annuler
         </Link>

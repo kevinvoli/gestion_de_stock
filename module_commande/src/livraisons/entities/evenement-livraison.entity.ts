@@ -1,9 +1,10 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { Livraisons, StatutLivraison } from './livraison.entity';
+import { ParBoutique } from 'src/database/boutiques';
 
 /** Étape passée d'une livraison. */
 @Entity('evenements_livraison')
-export class EvenementsLivraison {
+export class EvenementsLivraison extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

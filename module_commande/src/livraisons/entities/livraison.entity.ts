@@ -4,6 +4,7 @@ import {
 import { Commandes } from 'src/commandes/entities/commande.entity';
 import { decimal } from 'src/commandes/montants';
 import { EvenementsLivraison } from './evenement-livraison.entity';
+import { ParBoutique } from 'src/database/boutiques';
 
 export enum StatutLivraison {
   Prevue = 'prévue',
@@ -14,7 +15,7 @@ export enum StatutLivraison {
 
 /** Livraison d'une commande : sortante pour une vente, entrante pour un achat. */
 @Entity('livraisons')
-export class Livraisons {
+export class Livraisons extends ParBoutique {
   @PrimaryGeneratedColumn()
   id: number;
 

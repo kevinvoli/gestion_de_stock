@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
+import { dansToutesLesBoutiques } from 'src/database/boutiques';
 import { Permissions } from 'src/permission/entities/permission.entity';
 import { AssignPermissionsDto } from './dto/asignePermissionsDto';
 import { CreateRoleDto } from './dto/create-role.dto';
@@ -22,6 +23,12 @@ export class RoleService {
 
   findAll() {
     return this.rolesRepository.find({ relations: { permissions: true }, order: { id: 'ASC' } });
+  }
+
+  /** Boutiques qui ont déjà des rôles */
+  async boutiques() {
+    const roles = await dansToutesLesBoutiques(() => this.rolesRepository.find({ select: { id: true, boutiqueId: true } }));
+    return [...new Set(roles.map((r) => r.boutiqueId))].sort((a, b) => a - b);
   }
 
   async findOne(id: number) {

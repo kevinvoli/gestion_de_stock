@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { Campagnes } from 'src/campagnes/entities/campagne.entity';
 import { Clients } from 'src/clients/entities/client.entity';
+import { dansMaBoutique } from 'src/database/boutiques';
 import { Canal } from 'src/commandes/canal';
 import { CommandesService } from 'src/commandes/commandes.service';
 import { Commandes, TypeCommande } from 'src/commandes/entities/commande.entity';
@@ -50,7 +51,7 @@ export class BoutiqueService {
   private async meilleuresVentes() {
     const lignes: { id: number }[] = await this.dataSource.query(
       `SELECT d.produit_id AS id FROM commandes c JOIN details_commandes d ON d.commande_id = c.id
-       WHERE c.type_commande = 'vente' AND c.statut = 'validée' AND c.date >= NOW() - INTERVAL ? DAY
+       WHERE ${dansMaBoutique('c')} AND c.type_commande = 'vente' AND c.statut = 'validée' AND c.date >= NOW() - INTERVAL ? DAY
        GROUP BY d.produit_id ORDER BY SUM(d.quantite) DESC, d.produit_id LIMIT ${NOMBRE_MEILLEURES_VENTES}`,
       [JOURS_MEILLEURES_VENTES],
     );

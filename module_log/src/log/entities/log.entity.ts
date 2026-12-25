@@ -10,10 +10,11 @@ import {
   UpdateDateColumn,
 } from "typeorm";
 // import { Utilisateurs } from "./Utilisateurs";
+import { ParBoutique } from "src/database/boutiques";
 
 @Index("user_id", ["userId"], {})
 @Entity("logs", { schema: "gestion_stock" })
-export class Logs {
+export class Logs extends ParBoutique {
   @PrimaryGeneratedColumn({ type: "int", name: "id" })
   id: number;
 

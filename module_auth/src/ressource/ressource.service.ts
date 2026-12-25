@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { reserverALaPrincipale } from 'src/database/boutiques';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Action, Permissions } from 'src/permission/entities/permission.entity';
@@ -17,6 +18,7 @@ export class RessourceService {
 
   /** Crée la ressource et ses quatre permissions (lire, créer, modifier, supprimer). */
   async create(dto: CreateRessourceDto) {
+    reserverALaPrincipale();
     const { id } = await this.repository.save(this.repository.create(dto));
     await this.completerPermissions(dto.nom);
     return this.findOne(id);
@@ -36,12 +38,14 @@ export class RessourceService {
   }
 
   async update(id: number, { nom, serviceName }: UpdateRessourceDto) {
+    reserverALaPrincipale();
     await this.findOne(id);
     await this.repository.save({ id, nom, serviceName });
     return this.findOne(id);
   }
 
   async remove(id: number) {
+    reserverALaPrincipale();
     await this.findOne(id);
     await this.repository.delete(id);
     return true;

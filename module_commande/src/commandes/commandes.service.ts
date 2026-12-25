@@ -154,6 +154,9 @@ export class CommandesService {
   }
 
   private async remplacerDetails(manager: EntityManager, commandeId: number, details: CreateCommandeDto['details']) {
+    // Les produits sont dans un autre service : aucune clé étrangère ne vérifie qu'ils existent dans cette boutique
+    const connus = await lireProduits(details.map((detail) => detail.produitId));
+    if (details.some((detail) => !connus.has(detail.produitId))) throw new BadRequestException("Un produit de la commande n'existe pas");
     await manager.delete(DetailsCommandes, { commandeId });
     await manager.save(details.map((detail) => manager.create(DetailsCommandes, { ...detail, commandeId })));
   }

@@ -11,7 +11,7 @@ export class InterneController {
 
   @Post('appel')
   @HttpCode(200)
-  appeler(@Body() { service, commande, data }: AppelInterneDto) {
-    return this.gatewayService.envoyerInterne(service, commande, data);
+  appeler(@Body() { boutique, service, commande, data }: AppelInterneDto) {
+    return this.gatewayService.envoyerInterne(boutique, service, commande, data);
   }
 }

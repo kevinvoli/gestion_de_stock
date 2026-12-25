@@ -2,13 +2,14 @@
 
 import { createContext, useContext, useEffect } from "react";
 import { useCatalogue } from "./catalogue";
+import { useMagasin } from "./magasin";
 import { useMemoire } from "./useMemoire";
 
 export type Article = { id: number; nom: string; prix: number; imageUrl: string | null };
 type LigneGardee = Article & { quantite: number };
 export type LignePanier = LigneGardee & { disponible: boolean };
 
-const CLE_CAMPAGNE = "boutique-campagne";
+const cleCampagne = (slug: string) => `boutique-campagne-${slug}`;
 
 type Panier = {
   /** `null` tant que le panier gardé par le navigateur n'est pas lu */
@@ -25,14 +26,15 @@ const Contexte = createContext<Panier | null>(null);
 
 /** Garde le panier dans le navigateur du client. Le serveur revérifie les prix à la commande. */
 export function PanierProvider({ children }: { children: React.ReactNode }) {
+  const { slug } = useMagasin();
   const { produits } = useCatalogue();
-  const [gardees, changerLignes] = useMemoire<LigneGardee>("boutique-panier");
+  const [gardees, changerLignes] = useMemoire<LigneGardee>(`boutique-panier-${slug}`);
 
   useEffect(() => {
     // Le lien d'un live ou d'une publicité rattache la commande à sa campagne
     const campagne = new URLSearchParams(window.location.search).get("campagne");
-    if (campagne && /^\d+$/.test(campagne)) localStorage.setItem(CLE_CAMPAGNE, campagne);
-  }, []);
+    if (campagne && /^\d+$/.test(campagne)) localStorage.setItem(cleCampagne(slug), campagne);
+  }, [slug]);
 
   // Un panier d'hier montre les prix d'aujourd'hui
   const lignes =
@@ -57,7 +59,7 @@ export function PanierProvider({ children }: { children: React.ReactNode }) {
       changerLignes((ls) => ls.flatMap((l) => (l.id !== id ? l : quantite > 0 ? { ...l, quantite } : []))),
     vider: () => {
       changerLignes(() => []);
-      localStorage.removeItem(CLE_CAMPAGNE);
+      localStorage.removeItem(cleCampagne(slug));
     },
   };
   return <Contexte.Provider value={panier}>{children}</Contexte.Provider>;
@@ -69,4 +71,4 @@ export function usePanier() {
   return panier;
 }
 
-export const lireCampagne = () => Number(localStorage.getItem(CLE_CAMPAGNE)) || null;
+export const lireCampagne = (slug: string) => Number(localStorage.getItem(cleCampagne(slug))) || null;

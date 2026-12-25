@@ -7,6 +7,7 @@ import { useDonnees } from "@/hooks/useApi";
 import { formaterDate } from "@/lib/format";
 import type { AppelService } from "@/types/entites";
 
+const COLONNES = ["Date", "Service", "Statut", "Temps de réponse"];
 const cellules = (appel: AppelService) => [
   formaterDate(appel.date),
   appel.serviceCible2?.nom ?? "",
@@ -20,7 +21,7 @@ export default function JournalServices() {
     <Page titre="Journal des services" sousTitre="1 000 derniers appels">
       <Message>{erreur}</Message>
       <Tableau
-        colonnes={["Date", "Service", "Statut", "Temps de réponse"]}
+        colonnes={COLONNES}
         lignes={donnees}
         erreur={erreur}
         nomExport="Journal des services"
@@ -29,7 +30,7 @@ export default function JournalServices() {
         {(appel) => (
           <tr key={appel.id}>
             {cellules(appel).map((texte, i) => (
-              <td key={i}>{texte}</td>
+              <td key={i} data-titre={COLONNES[i]}>{texte}</td>
             ))}
           </tr>
         )}

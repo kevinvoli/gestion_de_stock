@@ -1,10 +1,11 @@
 import { Produits } from "src/produit/entities/produit.entity";
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { ParBoutique } from "src/database/boutiques";
 
 
 @Index("parent_id", ["parentId"], {})
 @Entity("categories", { schema: "gestion_stock" })
-export class Categories {
+export class Categories extends ParBoutique {
   @PrimaryGeneratedColumn({ type: "int", name: "id" })
   id: number;
 

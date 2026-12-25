@@ -1,8 +1,9 @@
-import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
+import { IsString, Length } from 'class-validator';
+import { Identifiant } from '../identifiant';
 
 export class CreateUserDto {
-  @IsEmail()
-  @MaxLength(100)
+  /** Adresse e-mail ou numéro de téléphone */
+  @Identifiant()
   email: string;
 
   // bcrypt ignore ce qui dépasse 72 octets

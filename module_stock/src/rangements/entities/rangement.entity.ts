@@ -12,11 +12,12 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
+import { ParBoutique } from "src/database/boutiques";
 
 
 @Index("rayon_id", ["rayonId"], {})
 @Entity("rangements", { schema: "gestion_stock" })
-export class Rangements {
+export class Rangements extends ParBoutique {
   @PrimaryGeneratedColumn({ type: "int", name: "id" })
   id: number;
 

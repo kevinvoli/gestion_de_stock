@@ -1,7 +1,8 @@
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { ParBoutique } from "src/database/boutiques";
 
 @Entity("corbeille", { schema: "gestion_stock" })
-export class Corbeille {
+export class Corbeille extends ParBoutique {
   @PrimaryGeneratedColumn({ type: "int", name: "id" })
   id: number;
 
