@@ -65,3 +65,20 @@ Amélioration possible : les photos sont aujourd'hui des adresses `https://` à 
   ```
 
   Les captures d'écran vont dans `tests/navigateur/captures`. `CHROME` permet de donner le chemin du navigateur.
+
+## L'installation sur le PC
+
+Mise à jour au commit `28ebe4f` avec les vraies données, sans aucune ligne perdue. Les pages de la boutique et de connexion répondent, mais leur aspect n'y a pas été contrôlé. La base contient un seul produit, sans prix de vente et non montré aux clients.
+
+Pour relancer : démarrez MySQL dans XAMPP, puis `node scripts/demarrer.mjs`. Ce MySQL sert aussi à d'autres projets : ne l'arrêtez pas et ne changez pas ses réglages.
+
+Ces éléments ne sont que sur le PC. Un projet qui part de GitHub ne les a pas :
+
+- la base `gestion_stock` et les fichiers `.env` (le compte administrateur est dans `module_auth/.env`) ;
+- `_sauvegarde_travail_local/` : sauvegardes de la base et anciens réglages, à garder. La plus récente est `gestion_stock_avant_boutique_20261224.sql`, prise avant l'ajout de la colonne `ancien_prix` ;
+- `teste/` : la maquette de la boutique, à ne pas publier ;
+- `frontEnd/` : ancien dossier non suivi par git, contenu non examiné. À vérifier avant toute suppression.
+
+## Message pour démarrer le nouveau projet
+
+> Continue le projet https://github.com/kevinvoli/gestion_de_stock, branche `main`. Lis d'abord REPRISE.md, puis README.md et DECISIONS.md, et reprends à « La suite ».
