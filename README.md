@@ -141,4 +141,8 @@ for module in module_*; do (cd "$module" && npm run build); done
 bash tests/demarrer.sh
 ```
 
-GitHub lance ces tests et la compilation du frontend à chaque envoi sur `main` et sur chaque pull request.
+GitHub lance ces tests et la compilation du frontend à chaque envoi sur `main` et sur chaque pull request. Des essais dans un vrai navigateur sont dans `tests/navigateur` (voir [REPRISE.md](REPRISE.md)).
+
+## Reprendre le travail
+
+L'état du projet, la suite et les repères utiles sont dans [REPRISE.md](REPRISE.md).
