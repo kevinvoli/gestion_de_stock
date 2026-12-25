@@ -99,6 +99,18 @@ L'application est sur http://localhost:3000, avec le même compte administrateur
 
 Ne mettez jamais un fichier `.env` ni une clé secrète dans Git.
 
+## Mettre à jour une installation
+
+L'ordre compte : une application démarrée applique les changements de la base dès que le code change.
+
+1. Arrêtez l'application, sans arrêter MySQL.
+2. Sauvegardez la base avec `mysqldump`, et le dossier `module_gateway/photos` s'il existe. Vérifiez que la sauvegarde se termine par « Dump completed ».
+3. Récupérez le code : `git fetch origin`, puis `git merge --ff-only origin/main`. S'il y a des changements locaux, arrêtez-vous là et regardez-les d'abord.
+4. Lancez `node scripts/installer.mjs`, `node scripts/init-env.mjs`, puis `npm run build` dans chaque module.
+5. Répétez sur une copie : créez une nouvelle base, chargez-y la sauvegarde, puis lancez `node dist/main` dans chaque module et `node dist/seed` dans `module_auth`, avec `MYSQL_DATABASE` réglé sur cette copie. Comparez les tables avant et après : seules des colonnes et des lignes nouvelles doivent apparaître. Arrêtez ces processus.
+6. Si rien n'a été perdu, lancez `npm run seed` dans `module_auth`, puis `node scripts/demarrer.mjs`. En cas d'écart ou d'erreur, n'allez pas plus loin et gardez la sauvegarde.
+7. Ouvrez `/auth/login` et `/boutique` pour vérifier qu'elles répondent.
+
 ## Plusieurs boutiques
 
 Il n'y a aucun paiement : la personne responsable de l'application choisit qui peut avoir une boutique.
